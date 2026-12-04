@@ -1,33 +1,41 @@
-<template>
-  <div>
-    <v-container>
-      <div class="mt-10"></div>
+<!-- Garment ERP quality assurance table -->
 
-      <v-card class="pa-5" elevation="3">
-        <!-- data table of inspection records -->
-        <v-data-table :items="items" :headers="headers" :loading="loading">
-        </v-data-table>
-      </v-card>
-    </v-container>
+<template>
+  <!-- Inspection Table -->
+  <div class="qa-table-wrapper">
+    <v-card class="pa-5" elevation="3">
+      <!-- Table Horizontal Scroll -->
+      <div class="qa-table-scroll">
+        <!-- Inspection Records -->
+        <v-data-table
+          class="qa-inspection-table"
+          :items="items"
+          :headers="headers"
+          :loading="loading"
+        ></v-data-table>
+      </div>
+    </v-card>
   </div>
 </template>
 
 <script>
 export default {
+  // Receive the inspection records from the parent component
   props: {
-    // Inspection records passed from parent
     items: {
       type: Array,
       default: () => [],
     },
   },
 
+  // Table Data
   data() {
     return {
+      // Control the loading indicator while table data is being loaded
       loading: false,
 
-      // Sets up the table columns and their details
-      headers: [
+// Set the names and data fields for each table column.      
+headers: [
         { title: "Date", value: "date" },
         { title: "Order", value: "order" },
         { title: "Inspected", value: "inspected" },

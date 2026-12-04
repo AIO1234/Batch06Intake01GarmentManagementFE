@@ -10,14 +10,10 @@ import commonmixins from "./Mixins/commonmixins";
 import { registerPlugins } from "@/plugins";
 
 import "@/styles/settings.scss";
-import "@/assets/scss/sidebar.scss";
 import "@/assets/scss/admin.scss";
 import "@/assets/scss/home.scss";
-import "@/assets/scss/header.scss";
 import "@/assets/scss/global_styles.scss";
 import "@/assets/scss/user_management.scss";
-
-
 
 // Components
 import App from "./App.vue";
@@ -32,3 +28,12 @@ app.mixin(commonmixins);
 registerPlugins(app);
 
 app.mount("#app");
+
+// import quality assurance scss
+import "@/assets/scss/qualityassurance.scss";
+
+// import header scss
+import "@/assets/scss/header.scss";
+
+// import sidebar scss
+import "@/assets/scss/sidebar.scss";

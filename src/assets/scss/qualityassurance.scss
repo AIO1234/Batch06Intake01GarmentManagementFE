@@ -1,0 +1,232 @@
+// Garment ERP Quality Assurance Sidebar Styles
+
+// Quality Assurance Layout
+.qa-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  font-family: Inter, Helvetica, sans-serif;
+}
+
+// Main Content
+.qa-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+// QA Content
+.qa-content {
+  flex: 1;
+  padding: 16px;
+  background-color: #f3f6f8;
+  font-family: Inter, Helvetica, sans-serif;
+}
+
+// Typography
+
+// Page title
+.qa-page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #12303b;
+}
+
+// Section heading
+.qa-content .header {
+  font-size: 14px;
+  font-weight: 700;
+  color: #12303b;
+}
+
+// Table font
+.qa-content table {
+  font-family: Inter, Helvetica, sans-serif;
+}
+
+// Form labels
+.qa-content .v-field-label,
+.qa-content .v-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+// Quality Assurance Inspection Page
+
+// Inspection Form
+.qa-content .form {
+  background-color: #ffffff;
+  border-radius: 8px;
+}
+
+// Primary button
+.qa-content .qa-primary-btn {
+  background-color: #0e7490;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+// Inspection table wrapper
+.qa-table-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+// Inspection table scroll
+.qa-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+// Inspection table
+.qa-inspection-table {
+  width: 100%;
+  min-width: 750px;
+}
+
+// Inspection table layout
+.qa-inspection-table table {
+  width: 100%;
+  min-width: 750px;
+  table-layout: fixed;
+}
+
+// Table heading
+.qa-inspection-table thead th,
+.qa-order-summary-table thead th {
+  background-color: #12303b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// Table cells
+.qa-inspection-table th,
+.qa-inspection-table td,
+.qa-order-summary-table th,
+.qa-order-summary-table td {
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: Inter, Helvetica, sans-serif;
+}
+
+// Table text
+.qa-inspection-table th,
+.qa-inspection-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Date colun
+.qa-inspection-table th:nth-child(1),
+.qa-inspection-table td:nth-child(1) {
+  width: 130px;
+}
+
+// Order column
+.qa-inspection-table th:nth-child(2),
+.qa-inspection-table td:nth-child(2) {
+  width: 180px;
+}
+
+// Quality Assurance Report
+
+// Report Page
+.qa-report {
+  min-height: 100vh;
+  background-color: #f3f6f8;
+  padding: 16px;
+}
+
+// Report Card
+.report-card {
+  background-color: #ffffff;
+  border-radius: 8px;
+}
+
+// Report Fiters
+.qa-filter-row {
+  flex-wrap: wrap;
+}
+
+// Apply filter button
+.v-btn.qa-apply-btn {
+  background-color: #0e7490;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+// Reset Button
+.v-btn.qa-reset-btn {
+  background-color: #f3f6f8;
+  color: #12303b;
+  font-weight: 600;
+}
+
+// Export CSV button
+.v-btn.qa-export-btn {
+  background-color: #f59e0b;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+// Report Navigation button
+.v-btn.qa-report-navigation-btn {
+  background-color: #0e7490;
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid #0e7490;
+}
+
+// Report table heading
+.qa-report-table thead th {
+  background-color: #12303b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// Report table cells
+.qa-report-table th,
+.qa-report-table td {
+  font-size: 13px;
+  font-family: Inter, Helvetica, sans-serif;
+  padding: 8px 10px;
+}
+
+// Responsive Design
+
+// Table view
+@media (max-width: 899px) {
+  .qa-content {
+    padding: 12px;
+  }
+
+  .qa-report {
+    padding: 12px;
+  }
+
+  // Responsive filters
+  .qa-filter-row {
+    flex-wrap: wrap;
+  }
+
+  // Responsive Inspection table
+  .qa-table-scroll {
+    overflow-x: auto;
+  }
+}
+
+// Mobile view
+@media (max-width: 600px) {
+  .qa-content {
+    padding: 8px;
+  }
+
+  .qa-report {
+    padding: 8px;
+  }
+}

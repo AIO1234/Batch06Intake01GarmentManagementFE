@@ -1,10 +1,89 @@
-.sidebar {
-  .background {
-    background-color: rgb(255, 255, 255);
+// Garment ERP Quality Assurance Sidebar Styles
+
+// Sidebar
+.qa-sidebar {
+  width: 230px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #12303b;
+  color: #ffffff;
+  font-family: Inter, Helvetica, sans-serif;
+}
+
+// Sidebar Branding
+.qa-sidebar-brand {
+  padding: 24px 16px;
+  background-color: #12303b;
+  border-bottom: 1px solid #0e7490;
+}
+
+.qa-sidebar-brand h2 {
+  font-size: 19px;
+  font-weight: bold;
+}
+
+// Garment ERP Brand Text
+.brand-garment {
+  color: #ffffff;
+}
+
+.brand-erp {
+  color: #f59e0b;
+}
+
+// Sidebar Navigation
+.qa-sidebar-navigation {
+  flex: 1;
+  padding: 16px 8px;
+}
+
+.qa-sidebar-navigation ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.qa-sidebar-navigation li {
+  margin-bottom: 8px;
+}
+
+// Sidebar Links
+.qa-sidebar-link {
+  display: block;
+  padding: 12px;
+  border-radius: 4px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+// Sidebar Link Hover
+.qa-sidebar-link:hover {
+  background-color: #244653;
+}
+
+// Active Sidebar link
+.qa-sidebar-active {
+  background-color: #0e7490;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+// Responsive Sidebar
+@media (max-width: 899px) {
+  .qa-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    height: 100vh;
+    min-height: 100vh;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
   }
-  .heading {
-    font-size: 23px;
-    font-family: "Times New Roman", Times, serif;
-    color: blue;
+
+  .qa-sidebar.qa-sidebar-open {
+    transform: translateX(0);
   }
 }

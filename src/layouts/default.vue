@@ -1,30 +1,54 @@
+<!-- Garment ERP Default Layout -->
+
 <template>
-  <v-app>
-    <div>
-      <v-row>
-        <v-col lg="2" md="2" cols="12"> <SideBar /></v-col>
-        <v-col lg="10" md="10" cols="12">
-          <div class="horizantal_paddings pt-4 horizantal">
-            <HorizantlBar />
-            <div class="mt-12"></div>
-            <h2>{{ $route.meta.pageTitle }}</h2>
-            <div class="content">
-              <router-view />
-            </div>
-          </div>
-        </v-col>
-      </v-row>
+  <!-- Main Layout -->
+  <div class="qa-layout">
+    <!-- Sidebar -->
+    <SideBar :is-open="isSidebarOpen" @close-sidebar="closeSidebar" />
+
+    <!-- Main Content -->
+    <div class="qa-main">
+      <!-- Header -->
+      <Header @toggle-sidebar="toggleSidebar" />
+
+      <!-- Selected Page -->
+      <main class="qa-content">
+        <router-view />
+      </main>
     </div>
-  </v-app>
+  </div>
 </template>
+
 <script>
+// Imports the sidebar and header components
 import SideBar from "@/components/SideBar.vue";
-import HorizantlBar from "@/components/HorizantalBar.vue";
+import Header from "@/components/Header.vue";
+
 export default {
+  // Registers the components
   components: {
     SideBar,
-    HorizantlBar,
+    Header,
+  },
+
+  // Stores the sidebar state
+  data() {
+    return {
+      isSidebarOpen: false,
+    };
+  },
+
+  // Sidebar methods
+  methods: {
+    // Update the sidebar visibility when the menu button is clicked
+    toggleSidebar() {
+      this.isSidebarOpen = !this.isSidebarOpen;
+    },
+
+    // Close the sidebar when a menu link is clicked.
+    closeSidebar() {
+      this.isSidebarOpen = false;
+    },
   },
 };
 </script>
-<style lang="scss" scoped></style>
