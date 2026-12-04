@@ -1,10 +1,11 @@
+
 <!-- Garment ERP QA Inspections - Screen A -->
 
 <template>
   <div>
     <!-- Search and Navigation -->
     <v-row align="center" class="pa-5">
-      <v-col cols="12" sm="7" md="8">
+      <v-col cols="12" sm="6" md="7">
         <!-- Search order -->
         <v-text-field
           v-model="searchOrder"
@@ -16,21 +17,23 @@
         ></v-text-field>
       </v-col>
 
-      <v-col cols="12" sm="5" md="4" class="text-right">
-        <!-- Report Navigation - QA Inspection -->
-        <v-btn
-          class="qa-report-navigation-btn mr-2"
-          to="/admin/quality-assurance/report"
-          color="#0e7490"
-          variant="flat"
-        >
-          View Inspection Report
-        </v-btn>
+      <v-col cols="12" sm="6" md="5">
+        <div class="d-flex justify-end align-center flex-nowrap ga-2">
+          <!-- New Inspection Button -->
+          <v-btn class="qa-primary-btn" @click="scrollToInspectionForm">
+            <span class="text">+ New Inspection</span>
+          </v-btn>
 
-        <!-- New Inspection Button -->
-        <v-btn class="qa-primary-btn" @click="scrollToInspectionForm">
-          <span class="text">+ New Inspection</span>
-        </v-btn>
+          <!-- Report Navigation - QA Inspection -->
+          <v-btn
+            class="qa-report-navigation-btn"
+            to="/qa/report"
+            color="#0e7490"
+            variant="flat"
+          >
+            View Inspection Report
+          </v-btn>
+        </div>
       </v-col>
     </v-row>
 

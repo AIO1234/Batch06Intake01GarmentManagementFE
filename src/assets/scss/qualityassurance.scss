@@ -62,9 +62,9 @@
 }
 
 // Primary button
-.qa-content .qa-primary-btn {
-  background-color: #0e7490;
-  color: #ffffff;
+.v-btn.qa-primary-btn {
+  background-color: #0e7490 !important;
+  color: #ffffff !important;
   font-weight: 600;
 }
 
@@ -175,8 +175,8 @@
 
 // Report Navigation button
 .v-btn.qa-report-navigation-btn {
-  background-color: #0e7490;
-  color: #ffffff;
+  background-color: #0e7490 !important;
+  color: #ffffff !important;
   font-weight: 600;
   border: 1px solid #0e7490;
 }

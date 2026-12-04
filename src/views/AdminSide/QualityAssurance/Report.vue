@@ -7,7 +7,7 @@
         <div class="d-flex justify-end mb-4">
           <v-btn
             class="qa-report-navigation-btn"
-            to="/admin/quality-assurance"
+            to="/qa"
             variant="flat"
           >
             Back to QA Inspections

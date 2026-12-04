@@ -1,39 +1,29 @@
-/**
- * main.js
- *
- * Bootstraps Vuetify and other plugins then mounts the App`
- */
 
-// Plugins
-// Import our custom CSS
+/* Application Mixins */
 import commonmixins from "./Mixins/commonmixins";
+
+/* Plugins */
 import { registerPlugins } from "@/plugins";
 
+/* Stylesheets */
 import "@/styles/settings.scss";
+import "@/assets/scss/sidebar.scss";
 import "@/assets/scss/admin.scss";
-import "@/assets/scss/home.scss";
 import "@/assets/scss/global_styles.scss";
+import "@/assets/scss/dispatch.scss";
 import "@/assets/scss/user_management.scss";
-
-// Components
-import App from "./App.vue";
-
-// Composables
-import { createApp } from "vue";
-
-const app = createApp(App);
-
-app.mixin(commonmixins);
-
-registerPlugins(app);
-
-app.mount("#app");
-
-// import quality assurance scss
 import "@/assets/scss/qualityassurance.scss";
 
-// import header scss
-import "@/assets/scss/header.scss";
+/* Root Component */
+import App from "./App.vue";
+import { createApp } from "vue";
 
-// import sidebar scss
-import "@/assets/scss/sidebar.scss";
+/* Create Vue Application */
+const app = createApp(App);
+
+/* Register Mixins and Plugins */
+app.mixin(commonmixins);
+registerPlugins(app);
+
+/* Mount Application */
+app.mount("#app");

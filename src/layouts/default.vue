@@ -1,18 +1,16 @@
-<!-- Garment ERP Default Layout -->
 
 <template>
-  <!-- Main Layout -->
-  <div class="qa-layout">
+  <div class="erp-layout">
     <!-- Sidebar -->
-    <SideBar :is-open="isSidebarOpen" @close-sidebar="closeSidebar" />
+    <div class="erp-sidebar-col">
+      <SideBar />
+    </div>
 
     <!-- Main Content -->
-    <div class="qa-main">
-      <!-- Header -->
-      <Header @toggle-sidebar="toggleSidebar" />
+    <div class="erp-main-col">
+      <HorizantalBar />
 
-      <!-- Selected Page -->
-      <main class="qa-content">
+      <main class="erp-content">
         <router-view />
       </main>
     </div>
@@ -20,35 +18,19 @@
 </template>
 
 <script>
-// Imports the sidebar and header components
 import SideBar from "@/components/SideBar.vue";
-import Header from "@/components/Header.vue";
+import HorizantalBar from "@/components/HorizantalBar.vue";
 
 export default {
-  // Registers the components
+  name: "DefaultLayout",
+
   components: {
     SideBar,
-    Header,
-  },
-
-  // Stores the sidebar state
-  data() {
-    return {
-      isSidebarOpen: false,
-    };
-  },
-
-  // Sidebar methods
-  methods: {
-    // Update the sidebar visibility when the menu button is clicked
-    toggleSidebar() {
-      this.isSidebarOpen = !this.isSidebarOpen;
-    },
-
-    // Close the sidebar when a menu link is clicked.
-    closeSidebar() {
-      this.isSidebarOpen = false;
-    },
+    HorizantalBar,
   },
 };
 </script>
+
+<style scoped>
+/* Layout styles are defined in admin.scss and sidebar.scss */
+</style>

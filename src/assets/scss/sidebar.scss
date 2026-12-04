@@ -1,89 +1,110 @@
-// Garment ERP Quality Assurance Sidebar Styles
 
-// Sidebar
-.qa-sidebar {
-  width: 230px;
-  min-height: 100vh;
+/* Sidebar */
+
+.erp-sidebar {
+  background-color: #12303b !important;
+  color: #f8fafc;
+  height: 100vh;
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  background-color: #12303b;
-  color: #ffffff;
-  font-family: Inter, Helvetica, sans-serif;
-}
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  user-select: none;
+  font-family: Inter, Helvetica, -apple-system, sans-serif;
 
-// Sidebar Branding
-.qa-sidebar-brand {
-  padding: 24px 16px;
-  background-color: #12303b;
-  border-bottom: 1px solid #0e7490;
-}
+  /* Brand Header */
+  .sidebar-brand {
+    padding: 18px 16px;
+    background-color: #0b1f27;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 
-.qa-sidebar-brand h2 {
-  font-size: 19px;
-  font-weight: bold;
-}
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
 
-// Garment ERP Brand Text
-.brand-garment {
-  color: #ffffff;
-}
+      .brand-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #0e7490;
+      }
+    }
 
-.brand-erp {
-  color: #f59e0b;
-}
-
-// Sidebar Navigation
-.qa-sidebar-navigation {
-  flex: 1;
-  padding: 16px 8px;
-}
-
-.qa-sidebar-navigation ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.qa-sidebar-navigation li {
-  margin-bottom: 8px;
-}
-
-// Sidebar Links
-.qa-sidebar-link {
-  display: block;
-  padding: 12px;
-  border-radius: 4px;
-  color: #ffffff;
-  text-decoration: none;
-  font-size: 13px;
-}
-
-// Sidebar Link Hover
-.qa-sidebar-link:hover {
-  background-color: #244653;
-}
-
-// Active Sidebar link
-.qa-sidebar-active {
-  background-color: #0e7490;
-  color: #ffffff;
-  font-weight: bold;
-}
-
-// Responsive Sidebar
-@media (max-width: 899px) {
-  .qa-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 1000;
-    height: 100vh;
-    min-height: 100vh;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    .brand-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
   }
 
-  .qa-sidebar.qa-sidebar-open {
-    transform: translateX(0);
+  /* Navigation Menu */
+  .sidebar-menu {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+    list-style: none;
+    margin: 0;
+
+    .nav-item {
+      margin: 2px 8px;
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #94a3b8;
+        text-decoration: none;
+        border-radius: 5px;
+        transition: all 0.15s ease-in-out;
+        cursor: pointer;
+
+        .nav-num {
+          font-size: 11px;
+          opacity: 0.7;
+          min-width: 16px;
+        }
+
+        .nav-label {
+          flex: 1;
+        }
+
+        &:hover {
+          color: #ffffff;
+          background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        &.active,
+        &.router-link-active {
+          background-color: #0e7490;
+          color: #ffffff;
+          font-weight: 600;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+
+          .nav-num {
+            opacity: 1;
+            font-weight: 700;
+          }
+        }
+      }
+    }
+  }
+
+  /* Sidebar Footer */
+  .sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11px;
+    color: #64748b;
+    background-color: #0d242c;
   }
 }
