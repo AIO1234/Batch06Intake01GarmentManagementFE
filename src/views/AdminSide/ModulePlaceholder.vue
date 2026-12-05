@@ -1,24 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Shared Module Wireframe Component
-  File: src/views/AdminSide/ModulePlaceholder.vue
-  Reference: UI Design Document (Functions 1-9 & 11 Wireframes)
-  Purpose:
-    - Provides working mockup screens for the remaining 10 functions in the ERP suite.
-    - Matches the standard design template (SRS §8):
-        ① Tabs / Search bar + "+ Add New" button
-        ② List table (sortable, paged) with Edit / View actions
-    - Renders authentic sample data matching the exact scenarios from the UI wireframe document:
-        - Fn 1: Customers (CUS-0001 ABC Apparels, CUS-0002 Fashion Hub...)
-        - Fn 2: Orders & Styles (ORD-2026-0001 Polo Shirt M Blue...)
-        - Fn 3: Suppliers (SUP-0001 Lanka Fabrics...)
-        - Fn 4: Purchase Orders (PO-2026-0001 Lanka Fabrics Cotton Fabric...)
-        - Fn 5: Materials & BOM (MAT-001 Cotton Fabric, MAT-002 Buttons...)
-        - Fn 6: Goods Receipt (GRN-2026-0001...)
-        - Fn 7: Raw Material Stock (Cotton Fabric, Buttons, Thread...)
-        - Fn 8: Production (Cut Qty 105, Completed 60...)
-        - Fn 9: Quality Assurance (Inspected 100, Approved 95, Defective 5...)
-        - Fn 11: Invoicing (INV-2026-0001 ABC Apparels LKR 137,750...)
-========================================================================================== -->
 
 <template>
   <div class="dispatch-container">

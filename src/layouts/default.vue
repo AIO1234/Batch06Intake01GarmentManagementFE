@@ -1,14 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Default Layout Component
-  File: src/layouts/default.vue
-  Student Project · SRS v1.4 (Week 1 Frontend Deliverable)
-  Purpose:
-    - Provides the master frame for internal staff across all 11 ERP functions.
-    - Assembles the persistent left sidebar navigation (#12303b), the top horizontal bar
-      with page title and user status ("Nimal P. · Administrator · ⎋ Logout"), and the
-      main content area (<router-view />) on a light cool grey background (#f3f6f8).
-========================================================================================== -->
-
 <template>
   <div class="erp-layout">
     <!-- ===================================================================================

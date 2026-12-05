@@ -1,15 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Central Dashboard View
-  File: src/views/AdminSide/Dashboard.vue
-  Reference: UI Design Document Page 3 (Screen · Dashboard / Landing Page)
-  Purpose:
-    - Central internal landing dashboard showing operational overview across manufacturing:
-      1) KPI metric summary cards (Open orders, POs awaiting goods, Low stock, Unpaid invoices)
-      2) Order pipeline progress tracking (Ordered, Produced, QA approved, Dispatched, Invoiced)
-      3) Quick Action shortcuts into core student functions (including + Dispatch)
-      4) Recent Orders table with real-time status badges
-      5) Complete manufacturing business process flow visualization
-========================================================================================== -->
 
 <template>
   <div class="dashboard-container">

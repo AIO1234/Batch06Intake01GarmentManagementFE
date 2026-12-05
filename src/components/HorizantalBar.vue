@@ -1,13 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Top Header / Horizontal Bar Component
-  File: src/components/HorizantalBar.vue
-  Reference: UI Design Document (Shared Screens & Header Specifications)
-  Purpose:
-    - Displays the active screen's title dynamically based on route metadata.
-    - Presents the authenticated user identity ("Nimal P."), active role badge ("Administrator"),
-      and a functional sign-out action button.
-========================================================================================== -->
-
 <template>
   <header class="erp-topbar">
     <!-- ===================================================================================

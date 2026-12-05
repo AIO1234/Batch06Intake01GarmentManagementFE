@@ -1,12 +1,3 @@
-<!-- =========================================================================================
-  Function 10: Dispatch Management - Screen B Report Component
-  File: src/views/AdminSide/Dispatch Management/Components/DispatchReport.vue
-  Student: Student 10 Deliverable (SRS v1.4 §6 & §8, UI Wireframe Page 14)
-  Purpose:
-    - Generates the Dispatch Summary Report with date range and order filters.
-    - Provides CSV data export functionality with real client-side file download.
-    - Displays pagination and summary counters aligned with the UI wireframe specifications.
-========================================================================================== -->
 
 <template>
   <div class="erp-card">

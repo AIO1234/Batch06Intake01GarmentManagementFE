@@ -1,14 +1,4 @@
-/**
- * =========================================================================================
- * Garment Manufacturing ERP - Authentication & Dashboard Route Module
- * File: src/router/modules/home.js
- * Reference: UI Design Document Page 3 (Login & Landing Dashboard Screens)
- * Purpose:
- *   - Configures route definitions for internal staff authentication (/login).
- *   - Configures the central landing Dashboard (/dashboard, /admin/dashboard).
- *   - Establishes root path redirect (/) directing users to the dispatch system.
- * =========================================================================================
- */
+
 
 export default [
   // Internal Staff Login Screen (Page 3)

@@ -1,15 +1,4 @@
-/**
- * =========================================================================================
- * Garment Manufacturing ERP - Client Entry Point
- * File: src/main.js
- * Student Project · SRS v1.4 Deliverable
- * Purpose:
- *   - Bootstraps the Vue 3 application instance.
- *   - Registers Vuetify 3, Vue Router, and shared mixins.
- *   - Loads the Shared Design System SCSS stylesheets in priority order.
- *   - Mounts the root component to the DOM (#app).
- * =========================================================================================
- */
+
 
 // Import shared application mixins
 import commonmixins from "./Mixins/commonmixins";

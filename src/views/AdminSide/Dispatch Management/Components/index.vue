@@ -1,14 +1,3 @@
-<!-- =========================================================================================
-  Function 10: Dispatch Management - Master Orchestrator Component
-  File: src/views/AdminSide/Dispatch Management/Components/index.vue
-  Student: Student 10 Deliverable (SRS v1.4 §6 & §8, UI Wireframe Page 14)
-  Purpose:
-    - Central container managing state for orders, dispatches, and active view tabs.
-    - Provides flexible viewing modes:
-      1) Full Wireframe View: Displays Screen A and Screen B side-by-side (matches Page 14 PNG)
-      2) Screen A Only: Focused view for recording & viewing dispatches
-      3) Screen B Only: Focused view for Dispatch Summary reporting & CSV export
-========================================================================================== -->
 
 <template>
   <div class="dispatch-container">

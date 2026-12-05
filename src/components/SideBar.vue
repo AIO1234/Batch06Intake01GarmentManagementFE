@@ -1,14 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Shared Sidebar Navigation Component
-  File: src/components/SideBar.vue
-  Reference: UI Design Document Page 4 (Navigation Map & Shared Sidebar Menu)
-  Purpose:
-    - Provides a fixed navigation sidebar across all 11 ERP functions.
-    - Standardized names and routes agreed upon in Week 1 so every student's screen sits
-      in the exact same location in the UI.
-    - Dark slate head/background (#12303b) with active item highlighted in teal (#0e7490).
-========================================================================================== -->
-
 <template>
   <aside class="erp-sidebar">
     <!-- ===================================================================================

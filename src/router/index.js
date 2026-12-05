@@ -1,15 +1,4 @@
-/**
- * =========================================================================================
- * Garment Manufacturing ERP - Vue Router Configuration
- * File: src/router/index.js
- * Reference: UI Design Document Page 4 (Sidebar Menu & Route Map)
- * Purpose:
- *   - Assembles modular route definitions across all 11 ERP functions.
- *   - Configures HTML5 Web History mode with base URL resolution.
- *   - Enforces dynamic document title updates on each route change.
- *   - Defines catch-all fallback wildcard route redirecting to /dispatch.
- * =========================================================================================
- */
+
 
 import Home from "./modules/home";
 import Dispatch from "./modules/dispatch";

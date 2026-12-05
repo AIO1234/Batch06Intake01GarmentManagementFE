@@ -1,23 +1,3 @@
-/**
- * =========================================================================================
- * Garment Manufacturing ERP - Shared Function Routes Module
- * File: src/router/modules/garment_routes.js
- * Reference: UI Design Document Page 4 (Fixed Navigation Map & Routes Table)
- * Purpose:
- *   - Defines standard routing for the remaining functions in the Garment ERP system:
- *       Fn 1: Customers         -> /customers
- *       Fn 2: Orders & Styles   -> /orders
- *       Fn 3: Suppliers         -> /suppliers
- *       Fn 4: Purchase Orders   -> /purchase-orders
- *       Fn 5: Materials & BOM   -> /materials-bom
- *       Fn 6: Goods Receipt     -> /grn
- *       Fn 7: Raw Material Stock-> /stock
- *       Fn 8: Production        -> /production
- *       Fn 9: Quality Assurance -> /qa
- *       Fn 11: Invoicing        -> /invoices
- *   - Enables full sidebar navigation across all functions in the shared prototype.
- * =========================================================================================
- */
 
 export default [
   // Function 1: Customer Management

@@ -1,12 +1,4 @@
-<!-- =========================================================================================
-  Function 10: Dispatch Management - Screen A Dispatches List Component
-  File: src/views/AdminSide/Dispatch Management/Components/DispatchList.vue
-  Student: Student 10 Deliverable (SRS v1.4 §6 & §8, UI Wireframe Page 14)
-  Purpose:
-    - Lists all recorded dispatches with Delivery Note, Order Number, Quantity, and Date.
-    - Provides real-time instant search filtering across delivery notes and order IDs.
-    - Features "+ New Dispatch" action button and interactive row selection.
-========================================================================================== -->
+
 
 <template>
   <div class="erp-card">

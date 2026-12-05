@@ -1,13 +1,3 @@
-<!-- =========================================================================================
-  Garment Manufacturing ERP - Staff Login View
-  File: src/views/Login.vue
-  Reference: UI Design Document Page 3 (Screen · Login)
-  Purpose:
-    - Internal staff authentication screen.
-    - Per SRS §1.4: "Internal staff only (customers cannot log in)".
-    - Roles: Administrator, Garment Clerk, Purchasing Officer, Storekeeper, Production Officer, QA Officer.
-    - Redirects authenticated staff to the ERP Dashboard or Dispatch Management.
-========================================================================================== -->
 
 <template>
   <div class="login-wrapper">

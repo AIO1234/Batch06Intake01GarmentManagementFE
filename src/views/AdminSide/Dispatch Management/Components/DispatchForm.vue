@@ -1,12 +1,4 @@
-<!-- =========================================================================================
-  Function 10: Dispatch Management - Screen A Form Component
-  File: src/views/AdminSide/Dispatch Management/Components/DispatchForm.vue
-  Student: Student 10 Deliverable (SRS v1.4 §6 & §8, UI Wireframe Page 14)
-  Purpose:
-    - Allows dispatch clerks to record dispatches against customer orders for QA-approved garments.
-    - Automatically computes available quantities and displays real-time order balances.
-    - Implements server & client-side validation rules (inline red error banners & red borders).
-========================================================================================== -->
+
 
 <template>
   <div class="erp-card">
