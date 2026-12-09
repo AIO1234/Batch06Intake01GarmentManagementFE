@@ -93,7 +93,7 @@
             v-model="form.status"
             :items="statusOptions"
             variant="outlined"
-            density="compact"
+            density="compac;.t"
             :rules="[required]"
           />
         </v-col>
