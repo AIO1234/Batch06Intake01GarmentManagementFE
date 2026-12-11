@@ -150,7 +150,6 @@ import orderService, {
 export default {
   name: "UpdateOrder",
   props: {
-    // Order object selected from the table
     selectedItem: {
       type: Object,
       default: () => ({}),
@@ -171,7 +170,8 @@ export default {
     return {
       isFormValid: false,
       showLoader: false,
-      // Tracks original status to disallow moving backwards in the workflow
+      // Stores the order's saved status before editing so statusFlowRule has a fixed baseline
+      // and cannot be tricked by intermediate dropdown changes.
       initialStatus: "Pending",
       form: {
         id: null,
@@ -188,7 +188,7 @@ export default {
   },
 
   computed: {
-    // Format garment styles for display in v-select
+    // Formats master style records into human-readable labels for the dropdown.
     formattedStyles() {
       return this.styles.map((style) => ({
         id: style.id,
@@ -196,7 +196,8 @@ export default {
       }));
     },
 
-    // Disable workflow stages earlier than the order's current status
+    // Disables earlier lifecycle stages in the UI so users cannot accidentally regress
+    // an order (e.g. from QA back to Pending), preserving production audit integrity.
     statusSelectItems() {
       const currentIdx = ORDER_STATUS_FLOW.indexOf(this.initialStatus);
       return ORDER_STATUS_FLOW.map((status, idx) => ({
@@ -208,7 +209,8 @@ export default {
   },
 
   watch: {
-    // Populate form fields whenever a different order row is opened for editing
+    // Immediate deep sync ensures re-opening the persistent dialog with a different row
+    // always replaces stale field values from the previously edited order.
     selectedItem: {
       immediate: true,
       handler(item) {
@@ -234,6 +236,7 @@ export default {
       return (v !== null && v !== undefined && v !== "") || "Field is required";
     },
 
+    // Allows 0 as a valid unit price while still requiring a numeric entry.
     requiredPrice(v) {
       return (
         (v !== null && v !== undefined && v !== "") ||
@@ -241,6 +244,7 @@ export default {
       );
     },
 
+    // Prevents fractional or zero quantities during order updates.
     positiveIntegerRule(v) {
       const num = Number(v);
       return (
@@ -249,11 +253,13 @@ export default {
       );
     },
 
+    // Prevents negative pricing.
     nonNegativePriceRule(v) {
       const num = Number(v);
       return (!Number.isNaN(num) && num >= 0) || "Unit price must be 0 or more";
     },
 
+    // Ensures edited delivery dates stay on or after the order date.
     deliveryDateRule(v) {
       if (!v || !this.form.order_date) return true;
       return (
@@ -262,7 +268,7 @@ export default {
       );
     },
 
-    // Validate status only stays at or advances along the lifecycle flow
+    // Secondary validation guard ensuring status only stays the same or moves forward along ORDER_STATUS_FLOW.
     statusFlowRule(v) {
       const currentIdx = ORDER_STATUS_FLOW.indexOf(this.initialStatus);
       const nextIdx = ORDER_STATUS_FLOW.indexOf(v);
@@ -273,7 +279,7 @@ export default {
       );
     },
 
-    // Save updated order changes via orderService
+    // Validates all constraints, saves updates, and signals Table.vue to refresh the list.
     async updateOrder() {
       const { valid } = await this.$refs.updateOrderForm.validate();
       if (!valid) return;

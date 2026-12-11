@@ -1,6 +1,6 @@
 <template>
   <div class="order_management pa-2">
-    <!-- Top Navigation Tabs: Orders | Garment Styles | Order Status Report -->
+    <!-- Unified tab navigation keeping Orders, Garment Styles, and Order Status Report in one workspace -->
     <div class="d-flex flex-wrap justify-space-between align-center mb-3 ga-2">
       <v-tabs v-model="activeTab" color="primary" class="erp_tabs">
         <v-tab value="orders" style="text-transform: none">Orders</v-tab>
@@ -23,7 +23,7 @@
           @refreshOrders="handleOrdersChanged"
         />
 
-        <!-- Inline New Order Card (shown by default below the Orders table) -->
+        <!-- Inline New Order Card kept visible by default to match Screen A wireframe -->
         <v-expand-transition>
           <div ref="newOrderSection">
             <v-card v-if="showCreateForm" class="pa-4 mt-4" elevation="2">
@@ -48,7 +48,7 @@
           </div>
         </v-expand-transition>
 
-        <!-- Quick-Add Garment Style Card (synced with Garment Styles tab & Style dropdown) -->
+        <!-- Quick-Add Garment Style Card synced immediately with Order style dropdowns -->
         <QuickAddGarmentStyle
           class="mt-4"
           @stylesChanged="handleStylesChanged"
@@ -92,13 +92,13 @@ export default {
 
   data() {
     return {
-      // Currently active tab ('orders', 'styles', or 'report')
+      // Controls which functional screen/tab is currently active
       activeTab: "orders",
-      // Controls visibility of the inline New Order form
+      // Kept true on load so users see the New Order section immediately below the table
       showCreateForm: true,
       loadingOrders: false,
       loadingStyles: false,
-      // Master and transactional data lists
+      // Single source of truth for orders and master dropdowns shared across child components
       orders: [],
       customers: [],
       styles: [],
@@ -106,14 +106,14 @@ export default {
   },
 
   computed: {
-    // Auto-incremented preview number for the next created order
+    // Recomputes the next Order No. whenever orders are added or deleted so previews stay accurate
     nextOrderNo() {
       return generateNextOrderNo(this.orders);
     },
   },
 
   watch: {
-    // Refresh the Order Status Report whenever the user switches to the report tab
+    // Ensures Screen B report reflects any order edits or creations before the user inspects it
     activeTab(tab) {
       if (tab === "report" && this.$refs.orderStatusReport) {
         this.$refs.orderStatusReport.refresh();
@@ -122,7 +122,7 @@ export default {
   },
 
   async created() {
-    // Load orders, customers, and garment styles concurrently on page mount
+    // Fetch orders and master dropdown data in parallel to minimize initial render delay
     await Promise.all([
       this.fetchOrders(),
       this.fetchCustomers(),
@@ -131,7 +131,7 @@ export default {
   },
 
   methods: {
-    // Load all orders from API/service
+    // Load orders and manage table loading spinner safely even if requests fail
     async fetchOrders() {
       this.loadingOrders = true;
       try {
@@ -141,12 +141,12 @@ export default {
       }
     },
 
-    // Load customer master data for dropdowns
+    // Load customer master list for New/Edit Order dropdowns
     async fetchCustomers() {
       this.customers = await orderService.getCustomers();
     },
 
-    // Load garment styles master data for dropdowns and styles table
+    // Load garment styles master list for both the Styles tab and Order style dropdowns
     async fetchStyles() {
       this.loadingStyles = true;
       try {
@@ -156,7 +156,7 @@ export default {
       }
     },
 
-    // Reload orders and keep the Order Status Report in sync
+    // Centralized sync handler: keeps Orders table and Order Status Report totals consistent after any mutation
     async handleOrdersChanged() {
       await this.fetchOrders();
       if (this.$refs.orderStatusReport) {
@@ -164,12 +164,12 @@ export default {
       }
     },
 
-    // Reload garment styles so new/edited styles immediately appear in Order dropdowns
+    // Refresh master styles whenever a style is quick-added, edited, or deleted so Order forms stay current
     async handleStylesChanged() {
       await this.fetchStyles();
     },
 
-    // Expand and smoothly scroll to the New Order card when "+ New Order" is clicked
+    // Re-open the inline New Order form if hidden and wait for DOM mount before scrolling smoothly to it
     openCreateForm() {
       this.showCreateForm = true;
       this.$nextTick(() => {
@@ -179,7 +179,7 @@ export default {
       });
     },
 
-    // Handle New Order form completion: refresh list on save or collapse on cancel
+    // Keep the inline form open when saving consecutive orders, or collapse it when explicitly cancelled
     async closeCreateForm(shouldRefresh = false) {
       if (shouldRefresh) {
         await this.handleOrdersChanged();

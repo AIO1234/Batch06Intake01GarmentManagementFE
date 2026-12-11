@@ -106,22 +106,18 @@ export default {
   },
 
   props: {
-    // List of order records passed from parent page
     orders: {
       type: Array,
       default: () => [],
     },
-    // Customer master list passed down to UpdateOrder modal
     customers: {
       type: Array,
       default: () => [],
     },
-    // Garment style master list passed down to UpdateOrder modal
     styles: {
       type: Array,
       default: () => [],
     },
-    // Loading state for table spinner
     loading: {
       type: Boolean,
       default: false,
@@ -132,13 +128,9 @@ export default {
 
   data() {
     return {
-      // Text filter applied across order number, customer, style, and status
       searchQuery: "",
-      // Controls Edit Order dialog visibility
       showEditForm: false,
-      // Currently selected order object for editing
       selectedItem: {},
-      // Vuetify v-data-table column configuration
       headers: [
         { title: "Order No.", key: "order_no" },
         { title: "Date", key: "order_date" },
@@ -154,7 +146,8 @@ export default {
   },
 
   computed: {
-    // Filter orders live based on search query
+    // Provides instant client-side filtering across order number, customer, style, and status
+    // so staff can locate orders without round-tripping to the server on every keystroke.
     filteredOrders() {
       const q = (this.searchQuery || "").trim().toLowerCase();
       if (!q) return this.orders;
@@ -170,7 +163,7 @@ export default {
   },
 
   methods: {
-    // Format numeric price as comma-separated currency with 2 decimal places
+    // Standardizes LKR monetary display with fixed 2-decimal precision for financial accuracy.
     formatCurrency(value) {
       const num = Number(value || 0);
       return num.toLocaleString("en-US", {
@@ -179,7 +172,7 @@ export default {
       });
     },
 
-    // Compute inline CSS colors for the status pill
+    // Applies colour-coded status styles so operators can spot Pending vs QA vs Completed orders at a glance.
     badgeStyle(status) {
       const color = getStatusColor(status);
       return {
@@ -188,13 +181,13 @@ export default {
       };
     },
 
-    // Open Edit Order dialog with a shallow copy of the clicked row
+    // Clones the row into selectedItem so cancelling an edit never mutates the displayed table row directly.
     openEditForm(item) {
       this.selectedItem = { ...item };
       this.showEditForm = true;
     },
 
-    // Close Edit Order dialog and trigger parent refresh if changes were saved
+    // Closes the edit dialog and only refreshes parent data when changes were actually saved, avoiding unnecessary API calls.
     closeEditForm(shouldRefresh = false) {
       this.showEditForm = false;
       if (shouldRefresh) {
@@ -202,7 +195,7 @@ export default {
       }
     },
 
-    // Confirm with SweetAlert2 before deleting an order record
+    // Prompts for explicit confirmation before deleting to prevent accidental loss of active production orders.
     async deleteOrder(item) {
       const result = await Swal.fire({
         icon: "warning",

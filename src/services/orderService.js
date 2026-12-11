@@ -1,16 +1,20 @@
 import axios from "axios";
 
-// Base URL for Laravel backend API (falls back to /api proxy when env var is unset)
+// Base URL for Laravel backend API; falls back to the Vite /api proxy when env var is unset
+// so local development works without hardcoding hostnames.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 
-// Keys used to persist mock/offline master and order data in browser localStorage
+// Keys used to persist offline/fallback master and order data in browser localStorage
+// so state survives page reloads even when the backend is offline.
 const STORAGE_KEYS = {
   ORDERS: "garment_erp_orders",
   STYLES: "garment_erp_garment_styles",
   CUSTOMERS: "garment_erp_customers",
 };
 
-// Ordered lifecycle stages for garment orders (used for status flow validation)
+// Strict chronological lifecycle of a garment order.
+// Keeping this sequence in one shared constant ensures UI badges, status dropdowns,
+// and forward-only workflow validation remain consistent with Laravel backend rules.
 export const ORDER_STATUS_FLOW = [
   "Pending",
   "In Production",
@@ -19,10 +23,11 @@ export const ORDER_STATUS_FLOW = [
   "Completed",
 ];
 
-// Standard garment size options shown in Garment Style forms
+// Standard garment sizes shared across Quick Add and Edit Style forms
+// to avoid typos or inconsistent sizing labels in order reporting.
 export const GARMENT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
-// Default customer master data used when backend API is unavailable
+// Default customer master data used as a seed when the backend API is unreachable.
 const DEFAULT_CUSTOMERS = [
   { id: 1, name: "ABC Apparels" },
   { id: 2, name: "Fashion Hub" },
@@ -30,7 +35,7 @@ const DEFAULT_CUSTOMERS = [
   { id: 4, name: "Sun Garments" },
 ];
 
-// Default garment style master data used when backend API is unavailable
+// Default garment style master data used as a seed when the backend API is unreachable.
 const DEFAULT_STYLES = [
   { id: 1, style_name: "Polo Shirt", size: "M", colour: "Blue" },
   { id: 2, style_name: "T-Shirt", size: "L", colour: "White" },
@@ -38,7 +43,7 @@ const DEFAULT_STYLES = [
   { id: 4, style_name: "Hoodie", size: "XL", colour: "Black" },
 ];
 
-// Seeded sample orders matching Screen A and Screen B wireframes
+// Seeded sample orders matching Screen A and Screen B wireframes for immediate UI testing.
 const DEFAULT_ORDERS = [
   {
     id: 1,
@@ -96,6 +101,7 @@ const DEFAULT_ORDERS = [
 
 /**
  * Read a JSON array from localStorage, seeding it with fallback data if empty.
+ * Deep-clones the fallback so in-memory edits never mutate the constant seed objects.
  */
 function readLocal(key, fallback) {
   try {
@@ -111,18 +117,19 @@ function readLocal(key, fallback) {
 }
 
 /**
- * Persist updated records into localStorage for offline/demo usage.
+ * Persist updated records into localStorage so offline CRUD actions remain intact across refreshes.
  */
 function writeLocal(key, data) {
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch {
-    // Ignore storage quota errors in restricted environments
+    // Ignore storage quota or private-browsing errors so UI flows do not crash
   }
 }
 
 /**
- * Build a readable label from a garment style record (e.g. "Polo Shirt M Blue").
+ * Combine style attributes into one consistent display string (e.g. "Polo Shirt M Blue").
+ * Centralizing this prevents formatting mismatches between the Styles table and Order dropdowns.
  */
 export function formatStyleLabel(style) {
   if (!style) return "";
@@ -130,7 +137,8 @@ export function formatStyleLabel(style) {
 }
 
 /**
- * Generate the next sequential order number in ORD-YYYY-XXXX format.
+ * Compute the next sequential order number (ORD-YYYY-XXXX) from the highest existing suffix.
+ * Using max sequence rather than array length prevents duplicate order numbers after deletions.
  */
 export function generateNextOrderNo(orders) {
   const year = new Date().getFullYear();
@@ -143,7 +151,8 @@ export function generateNextOrderNo(orders) {
 }
 
 /**
- * Return background and text colors for colour-coded order status badges.
+ * Map each order status to high-contrast badge colors so production bottlenecks
+ * (e.g. QA vs In Production vs Completed) are immediately scannable in tables and reports.
  */
 export function getStatusColor(status) {
   const map = {
@@ -158,7 +167,8 @@ export function getStatusColor(status) {
 
 export default {
   /**
-   * Fetch all customers from API (or local fallback) for order dropdowns and filters.
+   * Fetch customer master data for Order forms and Report filters.
+   * Falls back to localStorage so the UI remains usable when Laravel API is offline.
    */
   async getCustomers() {
     try {
@@ -172,7 +182,7 @@ export default {
   },
 
   /**
-   * Fetch all garment styles from master data.
+   * Fetch garment style master data so Orders always reference up-to-date styles.
    */
   async getGarmentStyles() {
     try {
@@ -186,7 +196,7 @@ export default {
   },
 
   /**
-   * Create a new garment style record.
+   * Persist a new garment style and trim text inputs to prevent duplicate entries caused by trailing spaces.
    */
   async createGarmentStyle(payload) {
     try {
@@ -209,7 +219,7 @@ export default {
   },
 
   /**
-   * Update an existing garment style by ID.
+   * Update an existing garment style by ID so master data stays accurate.
    */
   async updateGarmentStyle(id, payload) {
     try {
@@ -236,7 +246,7 @@ export default {
   },
 
   /**
-   * Delete a garment style by ID.
+   * Remove an obsolete garment style by ID.
    */
   async deleteGarmentStyle(id) {
     try {
@@ -265,7 +275,8 @@ export default {
   },
 
   /**
-   * Create a new order and resolve its customer/style display labels.
+   * Create a new order. In fallback mode, resolves customer_name and style_label immediately
+   * so the Orders table and Report render readable labels without extra lookup queries.
    */
   async createOrder(payload) {
     try {
@@ -295,6 +306,7 @@ export default {
         status: payload.status || "Pending",
       };
 
+      // Prepend new orders so newly created items appear at the top of the table
       orders.unshift(newOrder);
       writeLocal(STORAGE_KEYS.ORDERS, orders);
       return newOrder;
@@ -302,7 +314,8 @@ export default {
   },
 
   /**
-   * Update an existing order (details and status workflow) by ID.
+   * Update order fields and workflow status while keeping display labels in sync
+   * whenever customer or garment style is changed.
    */
   async updateOrder(id, payload) {
     try {
@@ -356,7 +369,8 @@ export default {
   },
 
   /**
-   * Fetch filtered order rows for Screen B (Order Status Report).
+   * Query filtered order status rows for Screen B reporting and CSV export.
+   * Uses the same customer and status criteria locally when the API is unavailable.
    */
   async getOrderStatusReport(filters = {}) {
     try {

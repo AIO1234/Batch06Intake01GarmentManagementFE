@@ -68,7 +68,6 @@ import orderService, { GARMENT_SIZES } from "@/services/orderService";
 export default {
   name: "UpdateGarmentStyle",
   props: {
-    // Garment style object selected for editing
     selectedItem: {
       type: Object,
       default: () => ({}),
@@ -92,7 +91,8 @@ export default {
   },
 
   watch: {
-    // Sync local form fields whenever selectedItem changes
+    // Immediate watcher ensures re-opening the persistent edit modal for another style
+    // always loads the newly selected style's attributes instead of stale values.
     selectedItem: {
       immediate: true,
       handler(item) {
@@ -108,6 +108,7 @@ export default {
   },
 
   methods: {
+    // Prevents whitespace-only style names or colours from polluting master dropdowns.
     required(v) {
       return (
         (v !== null && v !== undefined && String(v).trim() !== "") ||
@@ -115,7 +116,7 @@ export default {
       );
     },
 
-    // Persist garment style edits via orderService
+    // Validates and persists style updates, then signals parent to refresh the table and Order dropdowns.
     async updateStyle() {
       const { valid } = await this.$refs.updateStyleForm.validate();
       if (!valid) return;

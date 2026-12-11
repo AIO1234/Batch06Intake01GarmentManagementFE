@@ -93,7 +93,7 @@
             v-model="form.status"
             :items="statusOptions"
             variant="outlined"
-            density="compac;.t"
+            density="compact"
             :rules="[required]"
           />
         </v-col>
@@ -143,17 +143,14 @@ import orderService, {
 export default {
   name: "AddOrder",
   props: {
-    // Customer list from master data
     customers: {
       type: Array,
       default: () => [],
     },
-    // Garment style list from master data
     styles: {
       type: Array,
       default: () => [],
     },
-    // Next auto-generated order number preview
     nextOrderNo: {
       type: String,
       default: "ORD-2026-0001",
@@ -181,7 +178,8 @@ export default {
   },
 
   computed: {
-    // Format each style into "StyleName Size Colour" for the dropdown
+    // Converts style objects into readable "StyleName Size Colour" labels so users
+    // select exact garment variants without exposing internal database IDs.
     formattedStyles() {
       return this.styles.map((style) => ({
         id: style.id,
@@ -191,7 +189,8 @@ export default {
   },
 
   watch: {
-    // Re-validate delivery date rule whenever order_date changes
+    // Re-runs form validation when order_date changes so an already-selected delivery_date
+    // cannot silently become invalid if order_date is moved forward.
     "form.order_date"() {
       if (this.$refs.addOrderForm) {
         this.$refs.addOrderForm.validate();
@@ -200,12 +199,13 @@ export default {
   },
 
   methods: {
-    // Generic required field validation rule
+    // Guards required dropdowns and text/date inputs before form submission.
     required(v) {
       return (v !== null && v !== undefined && v !== "") || "Field is required";
     },
 
-    // Required check allowing 0 as a valid unit price
+    // Separate from required() because 0 is falsy in JS; allows valid 0 LKR sample/free orders
+    // while still rejecting blank inputs.
     requiredPrice(v) {
       return (
         (v !== null && v !== undefined && v !== "") ||
@@ -213,7 +213,7 @@ export default {
       );
     },
 
-    // Quantity validation: must be a positive whole number (> 0)
+    // Enforces whole garment counts > 0 so fractional or zero-unit orders cannot enter production.
     positiveIntegerRule(v) {
       const num = Number(v);
       return (
@@ -222,13 +222,13 @@ export default {
       );
     },
 
-    // Unit price validation: must be >= 0
+    // Blocks negative unit prices to protect invoicing and order valuation integrity.
     nonNegativePriceRule(v) {
       const num = Number(v);
       return (!Number.isNaN(num) && num >= 0) || "Unit price must be 0 or more";
     },
 
-    // Delivery date validation: cannot be earlier than order date
+    // Enforces realistic scheduling by preventing delivery dates earlier than the order date.
     deliveryDateRule(v) {
       if (!v || !this.form.order_date) return true;
       return (
@@ -237,7 +237,8 @@ export default {
       );
     },
 
-    // Reset all inputs back to default values and clear validation errors
+    // Clears values and Vuetify validation state together so stale error messages do not remain
+    // when the user starts entering the next order or cancels.
     resetFormFields() {
       const today = new Date().toISOString().slice(0, 10);
       this.form = {
@@ -254,13 +255,14 @@ export default {
       }
     },
 
-    // Reset and notify parent to hide the inline New Order card
+    // Discards unsaved input cleanly and notifies parent to collapse the New Order card.
     handleCancel() {
       this.resetFormFields();
       this.$emit("closeForm", false);
     },
 
-    // Validate and persist the new order via orderService
+    // Performs final validation before persisting the order, displays confirmation,
+    // and resets the form ready for consecutive entries.
     async storeOrder() {
       const { valid } = await this.$refs.addOrderForm.validate();
       if (!valid) return;

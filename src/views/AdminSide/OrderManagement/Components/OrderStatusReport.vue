@@ -111,12 +111,12 @@ export default {
       reportRows: [],
       currentPage: 1,
       perPage: 10,
-      // Uncommitted filter selections in UI dropdowns
+      // Separating draftFilters from appliedFilters prevents redundant API calls and table
+      // flicker while the user is still adjusting dropdowns before clicking "Apply Filter".
       draftFilters: {
         customer_id: "all",
         status: "All",
       },
-      // Active filters submitted via "Apply Filter"
       appliedFilters: {
         customer_id: "all",
         status: "All",
@@ -132,17 +132,18 @@ export default {
   },
 
   computed: {
-    // Customer filter dropdown items including "All customers"
+    // Prepends "All customers" so users can clear customer filtering without resetting status.
     customerOptions() {
       return [{ id: "all", name: "All customers" }, ...this.customers];
     },
 
-    // Status filter dropdown items including "All"
+    // Prepends "All" alongside ORDER_STATUS_FLOW so report filters always stay aligned with order statuses.
     statusOptions() {
       return ["All", ...ORDER_STATUS_FLOW];
     },
 
-    // Sum of ordered quantities across all filtered report rows
+    // Aggregates total quantity across ALL filtered rows (not just the current page)
+    // so management sees the true filtered production volume.
     totalOrderedQty() {
       return this.reportRows.reduce(
         (sum, row) => sum + Number(row.quantity || 0),
@@ -154,7 +155,7 @@ export default {
       return Math.max(1, Math.ceil(this.reportRows.length / this.perPage));
     },
 
-    // Slice rows for the active page
+    // Slices filtered rows client-side to drive deterministic pagination and summary counters.
     paginatedRows() {
       const start = (this.currentPage - 1) * this.perPage;
       return this.reportRows.slice(start, start + this.perPage);
@@ -178,13 +179,12 @@ export default {
   },
 
   methods: {
-    // Reload customer dropdown options and report rows
+    // Exposed so parent tabs can refresh both customer options and report rows after order edits.
     async refresh() {
       this.customers = await orderService.getCustomers();
       await this.loadReport();
     },
 
-    // Style status badge pill
     badgeStyle(status) {
       const color = getStatusColor(status);
       return {
@@ -193,7 +193,8 @@ export default {
       };
     },
 
-    // Fetch filtered report data and reset pagination to page 1
+    // Queries report rows using appliedFilters and resets to page 1 so narrower filters
+    // never leave the user stranded on an empty page number.
     async loadReport() {
       this.loading = true;
       try {
@@ -206,20 +207,21 @@ export default {
       }
     },
 
-    // Apply current dropdown filters
+    // Commits draft dropdown selections and reloads the report.
     async applyFilters() {
       this.appliedFilters = { ...this.draftFilters };
       await this.loadReport();
     },
 
-    // Clear all filters back to defaults
+    // Restores both draft and applied filters to show every order again.
     async resetFilters() {
       this.draftFilters = { customer_id: "all", status: "All" };
       this.appliedFilters = { ...this.draftFilters };
       await this.loadReport();
     },
 
-    // Quote CSV values containing commas, quotes, or newlines
+    // Properly quotes and escapes cells containing commas, quotes, or newlines
+    // so customer names never break column alignment in Excel or Google Sheets.
     escapeCsvCell(value) {
       const str = String(value ?? "");
       if (str.includes(",") || str.includes('"') || str.includes("\n")) {
@@ -228,7 +230,8 @@ export default {
       return str;
     },
 
-    // Generate and download filtered Order Status Report as CSV
+    // Exports the currently filtered reportRows (across all pages) as a dated CSV file
+    // and revokes the temporary object URL to prevent browser memory leaks.
     exportCsv() {
       const columns = ["Order No.", "Date", "Customer", "Ordered Qty", "Status"];
       const lines = [columns.join(",")];

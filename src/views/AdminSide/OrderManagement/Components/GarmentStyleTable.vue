@@ -30,12 +30,10 @@
         :items-per-page="10"
         hover
       >
-        <!-- Combined display name column matching Order dropdown -->
         <template #[`item.display_label`]="{ item }">
           {{ formatStyle(item) }}
         </template>
 
-        <!-- Edit & Delete action buttons -->
         <template #[`item.action`]="{ item }">
           <div class="d-flex ga-2">
             <v-btn
@@ -95,7 +93,6 @@ export default {
   },
 
   props: {
-    // Master garment styles list passed from parent
     styles: {
       type: Array,
       default: () => [],
@@ -125,7 +122,7 @@ export default {
   },
 
   computed: {
-    // Filter styles live by style name, size, or colour
+    // Searches against the combined label so users can match by name, size, or colour in one query.
     filteredStyles() {
       const q = (this.searchQuery || "").trim().toLowerCase();
       if (!q) return this.styles;
@@ -136,18 +133,17 @@ export default {
   },
 
   methods: {
-    // Build combined style label
     formatStyle(item) {
       return formatStyleLabel(item);
     },
 
-    // Open Edit Garment Style dialog
+    // Passes a shallow copy to the edit dialog so cancelling does not alter table state.
     openEditModal(item) {
       this.selectedStyle = { ...item };
       this.showEditModal = true;
     },
 
-    // Close dialog and notify parent if updated
+    // Emits stylesChanged only after a successful save so parent re-fetches master dropdown data.
     closeEditModal(shouldRefresh = false) {
       this.showEditModal = false;
       if (shouldRefresh) {
@@ -155,7 +151,7 @@ export default {
       }
     },
 
-    // Confirm and delete a garment style
+    // Confirms deletion before removing master style data to avoid accidental removal of active styles.
     async deleteStyle(item) {
       const result = await Swal.fire({
         icon: "warning",
