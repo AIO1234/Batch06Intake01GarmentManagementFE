@@ -13,11 +13,49 @@
         </p>
       </div>
 
-      <v-chip color="success" variant="tonal">
-        <v-icon start icon="mdi-circle-small" />
-        Demo Data
-      </v-chip>
+      <div class="d-flex align-center ga-2 flex-wrap">
+        <v-btn
+          color="primary"
+          variant="tonal"
+          size="small"
+          prepend-icon="mdi-file-chart-outline"
+          @click="openReportsDialog"
+        >
+          CRM Reports
+        </v-btn>
+
+        <v-btn
+          variant="text"
+          size="small"
+          icon="mdi-refresh"
+          :loading="loading"
+          @click="fetchDashboard"
+        />
+
+        <v-chip :color="errorMessage ? 'error' : 'success'" variant="tonal">
+          <v-icon start icon="mdi-circle-small" />
+          {{ errorMessage ? 'API Error' : 'Live API' }}
+        </v-chip>
+      </div>
     </div>
+
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </v-alert>
+
+    <v-progress-linear
+      v-if="loading"
+      indeterminate
+      color="primary"
+      class="mb-4"
+    />
 
     <!-- Statistics -->
     <v-row>
@@ -67,6 +105,13 @@
           </p>
 
           <div
+            v-if="!loading && leadStages.length === 0"
+            class="text-body-2 text-medium-emphasis mt-5"
+          >
+            No lead statistics available.
+          </div>
+
+          <div
             v-for="lead in leadStages"
             :key="lead.name"
             class="mt-5"
@@ -103,6 +148,13 @@
           </p>
 
           <div
+            v-if="!loading && pipelineStages.length === 0"
+            class="text-body-2 text-medium-emphasis mt-5"
+          >
+            No pipeline opportunities available.
+          </div>
+
+          <div
             v-for="stage in pipelineStages"
             :key="stage.name"
             class="pipeline-row"
@@ -119,7 +171,7 @@
 
             <div class="text-right">
               <div class="font-weight-bold">
-                {{ stage.value }}
+                {{ formatCurrency(stage.value) }}
               </div>
             </div>
           </div>
@@ -165,6 +217,12 @@
             </thead>
 
             <tbody>
+              <tr v-if="!loading && recentCustomers.length === 0">
+                <td colspan="4" class="text-center text-medium-emphasis pa-5">
+                  No customers found.
+                </td>
+              </tr>
+
               <tr
                 v-for="customer in recentCustomers"
                 :key="customer.id"
@@ -206,6 +264,13 @@
           </p>
 
           <div
+            v-if="!loading && activities.length === 0"
+            class="text-body-2 text-medium-emphasis mt-4"
+          >
+            No upcoming activities scheduled.
+          </div>
+
+          <div
             v-for="activity in activities"
             :key="activity.id"
             class="activity-row"
@@ -228,119 +293,300 @@
             </div>
 
             <div class="text-caption text-medium-emphasis">
-              {{ activity.date }}
+              {{ activity.dueDate || activity.due_date || activity.date }}
             </div>
           </div>
         </v-card>
       </v-col>
     </v-row>
 
+    <!-- CRM Reports Dialog -->
+    <v-dialog v-model="reportsDialog" max-width="850">
+      <v-card rounded="lg">
+        <v-card-title class="pa-5 d-flex justify-space-between align-center">
+          <span>CRM Analytics & Reports</span>
+          <v-btn icon="mdi-close" variant="text" @click="reportsDialog = false" />
+        </v-card-title>
+        <v-divider />
+
+        <v-card-text class="pa-5">
+          <v-row class="mb-3">
+            <v-col cols="12" sm="4">
+              <v-text-field
+                v-model="reportFilters.from_date"
+                label="From Date"
+                type="date"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+              />
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-text-field
+                v-model="reportFilters.to_date"
+                label="To Date"
+                type="date"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+              />
+            </v-col>
+            <v-col cols="12" sm="4" class="d-flex align-center ga-2">
+              <v-btn color="primary" :loading="reportsLoading" @click="fetchReports">
+                Apply Filter
+              </v-btn>
+              <v-btn variant="text" @click="resetReportFilters">
+                Reset
+              </v-btn>
+            </v-col>
+          </v-row>
+
+          <v-alert
+            v-if="reportsError"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+          >
+            {{ reportsError }}
+          </v-alert>
+
+          <v-progress-linear
+            v-if="reportsLoading"
+            indeterminate
+            color="primary"
+            class="mb-4"
+          />
+
+          <div v-if="reportData">
+            <v-row class="mb-4">
+              <v-col cols="6" sm="3">
+                <v-card class="pa-3" variant="outlined">
+                  <div class="text-caption text-medium-emphasis">Conversion Rate</div>
+                  <div class="text-h6 font-weight-bold text-primary">
+                    {{ reportData.summary?.lead_conversion_rate ?? 0 }}%
+                  </div>
+                </v-card>
+              </v-col>
+              <v-col cols="6" sm="3">
+                <v-card class="pa-3" variant="outlined">
+                  <div class="text-caption text-medium-emphasis">Win Rate</div>
+                  <div class="text-h6 font-weight-bold text-success">
+                    {{ reportData.summary?.win_rate ?? 0 }}%
+                  </div>
+                </v-card>
+              </v-col>
+              <v-col cols="6" sm="3">
+                <v-card class="pa-3" variant="outlined">
+                  <div class="text-caption text-medium-emphasis">Won Value</div>
+                  <div class="text-h6 font-weight-bold">
+                    {{ formatCurrency(reportData.summary?.won_deal_value) }}
+                  </div>
+                </v-card>
+              </v-col>
+              <v-col cols="6" sm="3">
+                <v-card class="pa-3" variant="outlined">
+                  <div class="text-caption text-medium-emphasis">Communications</div>
+                  <div class="text-h6 font-weight-bold">
+                    {{ reportData.summary?.total_communications ?? 0 }}
+                  </div>
+                </v-card>
+              </v-col>
+            </v-row>
+
+            <v-row>
+              <v-col cols="12" md="6">
+                <h4 class="text-subtitle-2 font-weight-bold mb-2">Pipeline by Stage</h4>
+                <v-table density="compact">
+                  <thead>
+                    <tr>
+                      <th>Stage</th>
+                      <th>Deals</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in reportData.pipeline_by_stage || []" :key="row.stage">
+                      <td>{{ row.stage }}</td>
+                      <td>{{ row.total }}</td>
+                      <td>{{ formatCurrency(row.total_value) }}</td>
+                    </tr>
+                  </tbody>
+                </v-table>
+              </v-col>
+              <v-col cols="12" md="6">
+                <h4 class="text-subtitle-2 font-weight-bold mb-2">Leads by Source</h4>
+                <v-table density="compact">
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Leads</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in reportData.leads_by_source || []" :key="row.source">
+                      <td>{{ row.source }}</td>
+                      <td>{{ row.total }}</td>
+                      <td>{{ formatCurrency(row.total_value) }}</td>
+                    </tr>
+                  </tbody>
+                </v-table>
+              </v-col>
+            </v-row>
+          </div>
+        </v-card-text>
+
+        <v-card-actions class="pa-4">
+          <v-spacer />
+          <v-btn color="primary" @click="reportsDialog = false">Close</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
   </div>
 </template>
 
 <script>
+import crmApi, { extractErrorMessage } from "@/services/crmApi";
+
 export default {
   name: "CRMDashboard",
 
   data() {
     return {
-      statistics: [
+      loading: false,
+      errorMessage: "",
+
+      summary: {
+        total_customers: 0,
+        active_leads: 0,
+        qualified_leads: 0,
+        pipeline_value: 0,
+      },
+      leadStages: [],
+      pipelineStages: [],
+      recentCustomers: [],
+      activities: [],
+
+      reportsDialog: false,
+      reportsLoading: false,
+      reportsError: "",
+      reportData: null,
+      reportFilters: {
+        from_date: "",
+        to_date: "",
+      },
+    };
+  },
+
+  computed: {
+    statistics() {
+      return [
         {
           title: "Total Customers",
-          value: "248",
+          value: String(this.summary.total_customers ?? 0),
           description: "Registered customers",
           icon: "mdi-account-group",
           color: "blue",
         },
         {
           title: "Active Leads",
-          value: "86",
+          value: String(this.summary.active_leads ?? 0),
           description: "Potential customers",
           icon: "mdi-account-search",
           color: "orange",
         },
         {
           title: "Qualified Leads",
-          value: "42",
+          value: String(this.summary.qualified_leads ?? 0),
           description: "Ready for conversion",
           icon: "mdi-check-decagram",
           color: "success",
         },
         {
           title: "Pipeline Value",
-          value: "Rs. 8.5M",
+          value: this.formatCompactCurrency(this.summary.pipeline_value),
           description: "Potential order value",
           icon: "mdi-chart-line",
           color: "deep-purple",
         },
-      ],
+      ];
+    },
+  },
 
-      leadStages: [
-        { name: "New Leads", count: 35, percentage: 81, color: "blue" },
-        { name: "Contacted", count: 24, percentage: 56, color: "orange" },
-        { name: "Qualified", count: 18, percentage: 42, color: "success" },
-        { name: "Converted", count: 9, percentage: 21, color: "deep-purple" },
-      ],
+  created() {
+    this.fetchDashboard();
+  },
 
-      pipelineStages: [
-        { name: "New Opportunity", orders: 12, value: "Rs. 2.0M" },
-        { name: "Negotiation", orders: 8, value: "Rs. 3.5M" },
-        { name: "Quotation Sent", orders: 6, value: "Rs. 1.8M" },
-        { name: "Order Confirmed", orders: 4, value: "Rs. 1.2M" },
-      ],
+  methods: {
+    formatCurrency(value) {
+      return "Rs. " + Number(value || 0).toLocaleString("en-LK");
+    },
 
-      recentCustomers: [
-        {
-          id: 1,
-          name: "John Smith",
-          company: "Fashion World Ltd",
-          type: "Buyer",
-          status: "Active",
-        },
-        {
-          id: 2,
-          name: "Sarah Johnson",
-          company: "Style Clothing",
-          type: "Retailer",
-          status: "Active",
-        },
-        {
-          id: 3,
-          name: "David Perera",
-          company: "Global Apparel",
-          type: "Distributor",
-          status: "Active",
-        },
-        {
-          id: 4,
-          name: "Michael Fernando",
-          company: "Urban Wear",
-          type: "Buyer",
-          status: "Inactive",
-        },
-      ],
+    formatCompactCurrency(value) {
+      const num = Number(value || 0);
+      if (num >= 1000000) {
+        return `Rs. ${(num / 1000000).toFixed(1)}M`;
+      }
+      if (num >= 1000) {
+        return `Rs. ${(num / 1000).toFixed(1)}K`;
+      }
+      return `Rs. ${num.toLocaleString("en-LK")}`;
+    },
 
-      activities: [
-        {
-          id: 1,
-          title: "Follow-up on garment quotation",
-          customer: "Fashion World Ltd",
-          date: "Today",
-        },
-        {
-          id: 2,
-          title: "Discuss new clothing order",
-          customer: "Style Clothing",
-          date: "Tomorrow",
-        },
-        {
-          id: 3,
-          title: "Customer relationship meeting",
-          customer: "Global Apparel",
-          date: "08 Dec 2026",
-        },
-      ],
-    };
+    async fetchDashboard() {
+      this.loading = true;
+      this.errorMessage = "";
+
+      try {
+        const data = await crmApi.getDashboard();
+        this.summary = data?.summary || this.summary;
+        this.leadStages = data?.lead_stages || [];
+        this.pipelineStages = data?.pipeline_stages || [];
+        this.recentCustomers = data?.recent_customers || [];
+        this.activities = data?.upcoming_activities || [];
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to load CRM dashboard data."
+        );
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    openReportsDialog() {
+      this.reportsDialog = true;
+      this.fetchReports();
+    },
+
+    resetReportFilters() {
+      this.reportFilters = { from_date: "", to_date: "" };
+      this.fetchReports();
+    },
+
+    async fetchReports() {
+      this.reportsLoading = true;
+      this.reportsError = "";
+
+      try {
+        const params = {};
+        if (this.reportFilters.from_date) {
+          params.from_date = this.reportFilters.from_date;
+        }
+        if (this.reportFilters.to_date) {
+          params.to_date = this.reportFilters.to_date;
+        }
+        this.reportData = await crmApi.getReports(params);
+      } catch (error) {
+        this.reportsError = extractErrorMessage(
+          error,
+          "Failed to load CRM reports."
+        );
+      } finally {
+        this.reportsLoading = false;
+      }
+    },
   },
 };
 </script>

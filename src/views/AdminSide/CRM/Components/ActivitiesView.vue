@@ -15,6 +15,17 @@
       </v-btn>
     </div>
 
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </v-alert>
+
     <!-- Statistics -->
     <v-row class="mb-3">
       <v-col cols="12" sm="4">
@@ -46,7 +57,22 @@
     <!-- Activity Table -->
     <v-card elevation="1">
       <div class="pa-4">
-        <h3 class="text-h6 font-weight-bold mb-4">Activity Schedule</h3>
+        <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-4">
+          <h3 class="text-h6 font-weight-bold">Activity Schedule</h3>
+
+          <v-btn-toggle
+            v-model="scopeFilter"
+            mandatory
+            density="compact"
+            color="primary"
+            variant="outlined"
+            @update:model-value="fetchActivities"
+          >
+            <v-btn value="all">All</v-btn>
+            <v-btn value="upcoming">Upcoming</v-btn>
+            <v-btn value="overdue">Overdue</v-btn>
+          </v-btn-toggle>
+        </div>
 
         <v-row>
           <v-col cols="12" md="6">
@@ -93,10 +119,24 @@
       <v-data-table
         :headers="headers"
         :items="filteredActivities"
+        :loading="loading"
         :items-per-page="10"
         item-value="id"
         hover
       >
+        <template #item.title="{ item }">
+          <div class="font-weight-medium">{{ item.title }}</div>
+          <v-chip
+            v-if="item.is_overdue"
+            size="x-small"
+            color="error"
+            variant="tonal"
+            class="mt-1"
+          >
+            Overdue
+          </v-chip>
+        </template>
+
         <template #item.type="{ item }">
           <v-chip size="small" color="blue" variant="tonal">
             <v-icon start :icon="typeIcon(item.type)" />
@@ -128,10 +168,20 @@
           <div class="d-flex">
             <v-btn icon="mdi-eye-outline" size="small" variant="text"
               color="primary" @click="viewActivity(item)" />
+            <v-btn
+              v-if="item.status !== 'Completed'"
+              icon="mdi-check-circle-outline"
+              size="small"
+              variant="text"
+              color="teal"
+              title="Mark Completed"
+              :loading="completingId === item.id"
+              @click="completeActivity(item)"
+            />
             <v-btn icon="mdi-pencil-outline" size="small" variant="text"
               color="success" @click="openEdit(item)" />
             <v-btn icon="mdi-delete-outline" size="small" variant="text"
-              color="error" @click="deleteActivity(item)" />
+              color="error" :loading="deletingId === item.id" @click="deleteActivity(item)" />
           </div>
         </template>
 
@@ -151,6 +201,17 @@
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-alert
+            v-if="formError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="formError = ''"
+          >
+            {{ formError }}
+          </v-alert>
+
           <v-form ref="activityForm">
             <v-row>
               <v-col cols="12">
@@ -254,7 +315,7 @@
 
           <p class="mb-3"><strong>Customer:</strong> {{ selectedActivity.customer }}</p>
           <p class="mb-3"><strong>Type:</strong> {{ selectedActivity.type }}</p>
-          <p class="mb-3"><strong>Date:</strong> {{ selectedActivity.dueDate }}</p>
+          <p class="mb-3"><strong>Date:</strong> {{ selectedActivity.dueDate || selectedActivity.due_date }}</p>
           <p class="mb-3"><strong>Time:</strong> {{ selectedActivity.time || 'Not specified' }}</p>
           <p class="mb-3"><strong>Priority:</strong> {{ selectedActivity.priority }}</p>
           <p class="mb-3"><strong>Status:</strong> {{ selectedActivity.status }}</p>
@@ -262,6 +323,15 @@
         </v-card-text>
 
         <v-card-actions class="pa-4">
+          <v-btn
+            v-if="selectedActivity.status !== 'Completed'"
+            color="success"
+            variant="tonal"
+            :loading="completingId === selectedActivity.id"
+            @click="completeActivity(selectedActivity)"
+          >
+            Mark Completed
+          </v-btn>
           <v-spacer />
           <v-btn color="primary" @click="detailsDialog = false">Close</v-btn>
         </v-card-actions>
@@ -272,18 +342,27 @@
 </template>
 
 <script>
+import crmApi, { extractErrorMessage } from "@/services/crmApi";
+
 export default {
   name: "CRMActivities",
 
   data() {
     return {
+      loading: false,
+      saving: false,
+      completingId: null,
+      deletingId: null,
+      errorMessage: "",
+      formError: "",
+
       search: "",
+      scopeFilter: "all",
       statusFilter: null,
       typeFilter: null,
       dialog: false,
       detailsDialog: false,
       isEditing: false,
-      saving: false,
       selectedActivity: null,
 
       types: ["Call", "Meeting", "Email", "Task"],
@@ -311,43 +390,7 @@ export default {
         description: "",
       },
 
-      activities: [
-        {
-          id: 1, title: "Follow-up on garment quotation",
-          customer: "Fashion World Ltd", type: "Call",
-          dueDate: "2026-12-05", time: "10:00",
-          priority: "High", status: "Pending",
-          description: "Discuss the bulk T-shirt quotation.",
-        },
-        {
-          id: 2, title: "Discuss new clothing order",
-          customer: "Style Clothing", type: "Meeting",
-          dueDate: "2026-12-06", time: "14:00",
-          priority: "High", status: "In Progress",
-          description: "Discuss order quantity and delivery schedule.",
-        },
-        {
-          id: 3, title: "Send product catalogue",
-          customer: "Global Apparel", type: "Email",
-          dueDate: "2026-12-07", time: "09:30",
-          priority: "Medium", status: "Pending",
-          description: "Send latest garment catalogue.",
-        },
-        {
-          id: 4, title: "Confirm sample approval",
-          customer: "Urban Wear", type: "Task",
-          dueDate: "2026-12-08", time: "11:00",
-          priority: "Low", status: "Completed",
-          description: "Confirm approval of the fabric samples.",
-        },
-        {
-          id: 5, title: "Customer relationship meeting",
-          customer: "Elite Fashion", type: "Meeting",
-          dueDate: "2026-12-09", time: "15:00",
-          priority: "Medium", status: "Pending",
-          description: "Review upcoming business opportunities.",
-        },
-      ],
+      activities: [],
     };
   },
 
@@ -359,7 +402,7 @@ export default {
         const matchesSearch = [
           activity.title,
           activity.customer,
-        ].some((value) => value.toLowerCase().includes(query));
+        ].some((value) => (value || "").toLowerCase().includes(query));
 
         return matchesSearch &&
           (!this.statusFilter || activity.status === this.statusFilter) &&
@@ -378,6 +421,10 @@ export default {
         (activity) => activity.status === "Completed"
       ).length;
     },
+  },
+
+  created() {
+    this.fetchActivities();
   },
 
   methods: {
@@ -406,7 +453,29 @@ export default {
       return { High: "error", Medium: "warning", Low: "success" }[priority];
     },
 
+    async fetchActivities() {
+      this.loading = true;
+      this.errorMessage = "";
+
+      try {
+        const params = {};
+        if (this.scopeFilter === "upcoming") params.upcoming = 1;
+        if (this.scopeFilter === "overdue") params.overdue = 1;
+
+        const data = await crmApi.getActivities(params);
+        this.activities = Array.isArray(data) ? data : [];
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to load activities."
+        );
+      } finally {
+        this.loading = false;
+      }
+    },
+
     resetForm() {
+      this.formError = "";
       this.form = {
         title: "", customer: "", type: "Call",
         dueDate: "", time: "", priority: "Medium",
@@ -422,8 +491,18 @@ export default {
 
     openEdit(activity) {
       this.isEditing = true;
+      this.formError = "";
       this.selectedActivity = activity;
-      this.form = { ...activity };
+      this.form = {
+        title: activity.title || "",
+        customer: activity.customer || "",
+        type: activity.type || "Call",
+        dueDate: activity.dueDate || activity.due_date || "",
+        time: activity.time || "",
+        priority: activity.priority || "Medium",
+        status: activity.status || "Pending",
+        description: activity.description || "",
+      };
       this.dialog = true;
     },
 
@@ -432,30 +511,58 @@ export default {
       if (!result.valid) return;
 
       this.saving = true;
+      this.formError = "";
 
       try {
-        if (this.isEditing) {
+        if (this.isEditing && this.selectedActivity) {
+          const updated = await crmApi.updateActivity(
+            this.selectedActivity.id,
+            this.form
+          );
           const index = this.activities.findIndex(
             (activity) => activity.id === this.selectedActivity.id
           );
 
           if (index !== -1) {
-            this.activities.splice(index, 1, {
-              ...this.form,
-              id: this.selectedActivity.id,
-            });
+            this.activities.splice(index, 1, updated);
           }
         } else {
-          this.activities.unshift({
-            ...this.form,
-            id: Date.now(),
-          });
+          const created = await crmApi.createActivity(this.form);
+          this.activities.unshift(created);
         }
 
         this.dialog = false;
         this.resetForm();
+      } catch (error) {
+        this.formError = extractErrorMessage(
+          error,
+          "Failed to save activity."
+        );
       } finally {
         this.saving = false;
+      }
+    },
+
+    async completeActivity(activity) {
+      this.completingId = activity.id;
+      this.errorMessage = "";
+
+      try {
+        const updated = await crmApi.completeActivity(activity.id);
+        const index = this.activities.findIndex((item) => item.id === activity.id);
+        if (index !== -1) {
+          this.activities.splice(index, 1, updated);
+        }
+        if (this.selectedActivity?.id === activity.id) {
+          this.selectedActivity = updated;
+        }
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to mark activity complete."
+        );
+      } finally {
+        this.completingId = null;
       }
     },
 
@@ -464,12 +571,25 @@ export default {
       this.detailsDialog = true;
     },
 
-    deleteActivity(activity) {
+    async deleteActivity(activity) {
       if (!window.confirm(`Delete activity "${activity.title}"?`)) return;
 
-      this.activities = this.activities.filter(
-        (item) => item.id !== activity.id
-      );
+      this.deletingId = activity.id;
+      this.errorMessage = "";
+
+      try {
+        await crmApi.deleteActivity(activity.id);
+        this.activities = this.activities.filter(
+          (item) => item.id !== activity.id
+        );
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to delete activity."
+        );
+      } finally {
+        this.deletingId = null;
+      }
     },
   },
 };

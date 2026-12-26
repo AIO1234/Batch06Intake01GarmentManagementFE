@@ -20,6 +20,17 @@
       </v-btn>
     </div>
 
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </v-alert>
+
     <!-- Statistics -->
     <v-row class="mb-3">
       <v-col cols="12" sm="4">
@@ -109,6 +120,7 @@
       <v-data-table
         :headers="headers"
         :items="filteredCustomers"
+        :loading="loading"
         :items-per-page="10"
         item-value="id"
         hover
@@ -117,6 +129,9 @@
         <template v-slot:item.name="{ item }">
           <div class="font-weight-medium">
             {{ item.name }}
+          </div>
+          <div v-if="item.customer_code" class="text-caption text-medium-emphasis">
+            {{ item.customer_code }}
           </div>
         </template>
 
@@ -162,6 +177,7 @@
               size="small"
               variant="text"
               color="error"
+              :loading="deletingId === item.id"
               @click="deleteCustomer(item)"
             />
           </div>
@@ -187,6 +203,17 @@
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-alert
+            v-if="formError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="formError = ''"
+          >
+            {{ formError }}
+          </v-alert>
+
           <v-form ref="customerForm">
 
             <v-row>
@@ -283,17 +310,32 @@
       </v-card>
     </v-dialog>
 
-    <!-- Customer Details Dialog -->
-    <v-dialog v-model="detailsDialog" max-width="500">
+    <!-- Customer Details & Communication History Dialog -->
+    <v-dialog v-model="detailsDialog" max-width="650">
       <v-card v-if="selectedCustomer" rounded="lg">
 
-        <v-card-title class="pa-5">
-          Customer Details
+        <v-card-title class="pa-5 d-flex justify-space-between align-center">
+          <span>Customer Details</span>
+          <v-chip
+            v-if="selectedCustomer.customer_code"
+            size="small"
+            color="primary"
+            variant="tonal"
+          >
+            {{ selectedCustomer.customer_code }}
+          </v-chip>
         </v-card-title>
 
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-progress-linear
+            v-if="detailsLoading"
+            indeterminate
+            color="primary"
+            class="mb-4"
+          />
+
           <div class="mb-4">
             <div class="text-h6 font-weight-bold">
               {{ selectedCustomer.name }}
@@ -306,11 +348,11 @@
           <v-divider class="mb-4" />
 
           <p class="mb-3">
-            <strong>Email:</strong> {{ selectedCustomer.email }}
+            <strong>Email:</strong> {{ selectedCustomer.email || 'Not provided' }}
           </p>
 
           <p class="mb-3">
-            <strong>Phone:</strong> {{ selectedCustomer.phone }}
+            <strong>Phone:</strong> {{ selectedCustomer.phone || 'Not provided' }}
           </p>
 
           <p class="mb-3">
@@ -321,10 +363,109 @@
             <strong>Status:</strong> {{ selectedCustomer.status }}
           </p>
 
-          <p>
+          <p class="mb-4">
             <strong>Address:</strong>
             {{ selectedCustomer.address || 'Not provided' }}
           </p>
+
+          <v-divider class="mb-4" />
+
+          <div class="text-subtitle-1 font-weight-bold mb-2">
+            Communication History
+          </div>
+
+          <v-alert
+            v-if="commError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-3"
+            @click:close="commError = ''"
+          >
+            {{ commError }}
+          </v-alert>
+
+          <v-form ref="commForm" class="mb-4">
+            <v-row dense>
+              <v-col cols="12" sm="4">
+                <v-select
+                  v-model="commForm.channel"
+                  :items="communicationChannels"
+                  label="Channel"
+                  variant="outlined"
+                  density="compact"
+                />
+              </v-col>
+              <v-col cols="12" sm="4">
+                <v-select
+                  v-model="commForm.direction"
+                  :items="['Outbound', 'Inbound']"
+                  label="Direction"
+                  variant="outlined"
+                  density="compact"
+                />
+              </v-col>
+              <v-col cols="12" sm="4">
+                <v-text-field
+                  v-model="commForm.subject"
+                  label="Subject *"
+                  variant="outlined"
+                  density="compact"
+                  :rules="[requiredRule]"
+                />
+              </v-col>
+              <v-col cols="12" sm="9">
+                <v-text-field
+                  v-model="commForm.summary"
+                  label="Summary"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                />
+              </v-col>
+              <v-col cols="12" sm="3">
+                <v-btn
+                  color="primary"
+                  block
+                  :loading="commSaving"
+                  @click="logCommunication"
+                >
+                  Log
+                </v-btn>
+              </v-col>
+            </v-row>
+          </v-form>
+
+          <div
+            v-if="(selectedCustomer.communications || []).length === 0"
+            class="text-caption text-medium-emphasis"
+          >
+            No communications logged yet.
+          </div>
+
+          <v-list v-else density="compact" lines="two">
+            <v-list-item
+              v-for="comm in selectedCustomer.communications"
+              :key="comm.id"
+              class="px-0"
+            >
+              <v-list-item-title class="text-body-2 font-weight-medium">
+                [{{ comm.channel }} · {{ comm.direction }}] {{ comm.subject }}
+              </v-list-item-title>
+              <v-list-item-subtitle>
+                {{ comm.summary || 'No summary' }}
+              </v-list-item-subtitle>
+              <template #append>
+                <v-btn
+                  icon="mdi-delete-outline"
+                  size="x-small"
+                  variant="text"
+                  color="error"
+                  @click="deleteCommunication(comm.id)"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
         </v-card-text>
 
         <v-card-actions class="pa-4">
@@ -341,11 +482,20 @@
 </template>
 
 <script>
+import crmApi, { extractErrorMessage } from "@/services/crmApi";
+
 export default {
   name: "CRMCustomers",
 
   data() {
     return {
+      loading: false,
+      detailsLoading: false,
+      saving: false,
+      deletingId: null,
+      errorMessage: "",
+      formError: "",
+
       search: "",
       typeFilter: null,
       statusFilter: null,
@@ -353,7 +503,6 @@ export default {
       dialog: false,
       detailsDialog: false,
       isEditing: false,
-      saving: false,
 
       selectedCustomer: null,
 
@@ -361,7 +510,26 @@ export default {
         "Buyer",
         "Retailer",
         "Distributor",
+        "Wholesale",
+        "Export",
       ],
+
+      communicationChannels: [
+        "Call",
+        "Email",
+        "Meeting",
+        "WhatsApp",
+        "Sample Review",
+      ],
+
+      commSaving: false,
+      commError: "",
+      commForm: {
+        channel: "Call",
+        direction: "Outbound",
+        subject: "",
+        summary: "",
+      },
 
       headers: [
         { title: "Customer", key: "name" },
@@ -388,58 +556,7 @@ export default {
         address: "",
       },
 
-      customers: [
-        {
-          id: 1,
-          name: "John Smith",
-          company: "Fashion World Ltd",
-          email: "john@fashionworld.com",
-          phone: "+94 77 123 4567",
-          type: "Buyer",
-          status: "Active",
-          address: "Colombo, Sri Lanka",
-        },
-        {
-          id: 2,
-          name: "Sarah Johnson",
-          company: "Style Clothing",
-          email: "sarah@styleclothing.com",
-          phone: "+94 71 234 5678",
-          type: "Retailer",
-          status: "Active",
-          address: "Negombo, Sri Lanka",
-        },
-        {
-          id: 3,
-          name: "David Perera",
-          company: "Global Apparel",
-          email: "david@globalapparel.com",
-          phone: "+94 76 345 6789",
-          type: "Distributor",
-          status: "Active",
-          address: "Gampaha, Sri Lanka",
-        },
-        {
-          id: 4,
-          name: "Michael Fernando",
-          company: "Urban Wear",
-          email: "michael@urbanwear.com",
-          phone: "+94 72 456 7890",
-          type: "Buyer",
-          status: "Inactive",
-          address: "Kandy, Sri Lanka",
-        },
-        {
-          id: 5,
-          name: "Amanda Silva",
-          company: "Elite Fashion",
-          email: "amanda@elitefashion.com",
-          phone: "+94 75 567 8901",
-          type: "Retailer",
-          status: "Active",
-          address: "Kurunegala, Sri Lanka",
-        },
-      ],
+      customers: [],
     };
   },
 
@@ -449,11 +566,12 @@ export default {
         const query = (this.search || "").toLowerCase();
 
         const matchesSearch = [
+          customer.customer_code,
           customer.name,
           customer.company,
           customer.email,
           customer.phone,
-        ].some((value) => value.toLowerCase().includes(query));
+        ].some((value) => (value || "").toLowerCase().includes(query));
 
         const matchesType =
           !this.typeFilter || customer.type === this.typeFilter;
@@ -478,6 +596,10 @@ export default {
     },
   },
 
+  created() {
+    this.fetchCustomers();
+  },
+
   methods: {
     requiredRule(value) {
       return !!String(value || "").trim() || "This field is required";
@@ -488,7 +610,25 @@ export default {
         "Enter a valid email address";
     },
 
+    async fetchCustomers() {
+      this.loading = true;
+      this.errorMessage = "";
+
+      try {
+        const data = await crmApi.getCustomers();
+        this.customers = Array.isArray(data) ? data : [];
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to load customers."
+        );
+      } finally {
+        this.loading = false;
+      }
+    },
+
     resetForm() {
+      this.formError = "";
       this.form = {
         name: "",
         company: "",
@@ -508,8 +648,17 @@ export default {
 
     openEditDialog(customer) {
       this.isEditing = true;
+      this.formError = "";
       this.selectedCustomer = customer;
-      this.form = { ...customer };
+      this.form = {
+        name: customer.name || "",
+        company: customer.company || "",
+        email: customer.email || "",
+        phone: customer.phone || "",
+        type: customer.type || "Buyer",
+        status: customer.status || "Active",
+        address: customer.address || "",
+      };
       this.dialog = true;
     },
 
@@ -519,48 +668,130 @@ export default {
       if (!result.valid) return;
 
       this.saving = true;
+      this.formError = "";
 
       try {
-        if (this.isEditing) {
+        if (this.isEditing && this.selectedCustomer) {
+          const updated = await crmApi.updateCustomer(
+            this.selectedCustomer.id,
+            this.form
+          );
           const index = this.customers.findIndex(
             (customer) => customer.id === this.selectedCustomer.id
           );
 
           if (index !== -1) {
-            this.customers.splice(index, 1, {
-              ...this.form,
-              id: this.selectedCustomer.id,
-            });
+            this.customers.splice(index, 1, updated);
           }
         } else {
-          this.customers.unshift({
-            ...this.form,
-            id: Date.now(),
-          });
+          const created = await crmApi.createCustomer(this.form);
+          this.customers.unshift(created);
         }
 
         this.dialog = false;
         this.resetForm();
+      } catch (error) {
+        this.formError = extractErrorMessage(
+          error,
+          "Failed to save customer."
+        );
       } finally {
         this.saving = false;
       }
     },
 
-    viewCustomer(customer) {
-      this.selectedCustomer = customer;
+    async viewCustomer(customer) {
+      this.selectedCustomer = { ...customer, communications: [] };
+      this.commError = "";
+      this.commForm = {
+        channel: "Call",
+        direction: "Outbound",
+        subject: "",
+        summary: "",
+      };
       this.detailsDialog = true;
+      this.detailsLoading = true;
+
+      try {
+        const detailed = await crmApi.getCustomer(customer.id);
+        this.selectedCustomer = detailed;
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to load customer communication history."
+        );
+      } finally {
+        this.detailsLoading = false;
+      }
     },
 
-    deleteCustomer(customer) {
+    async logCommunication() {
+      const result = await this.$refs.commForm.validate();
+      if (!result.valid || !this.selectedCustomer) return;
+
+      this.commSaving = true;
+      this.commError = "";
+
+      try {
+        const created = await crmApi.createCommunication({
+          customer_id: this.selectedCustomer.id,
+          ...this.commForm,
+        });
+
+        if (!Array.isArray(this.selectedCustomer.communications)) {
+          this.selectedCustomer.communications = [];
+        }
+        this.selectedCustomer.communications.unshift(created);
+        this.commForm.subject = "";
+        this.commForm.summary = "";
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to log communication."
+        );
+      } finally {
+        this.commSaving = false;
+      }
+    },
+
+    async deleteCommunication(communicationId) {
+      try {
+        await crmApi.deleteCommunication(communicationId);
+        this.selectedCustomer.communications =
+          this.selectedCustomer.communications.filter(
+            (item) => item.id !== communicationId
+          );
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to delete communication."
+        );
+      }
+    },
+
+    async deleteCustomer(customer) {
       const confirmed = window.confirm(
         `Are you sure you want to delete ${customer.name}?`
       );
 
       if (!confirmed) return;
 
-      this.customers = this.customers.filter(
-        (item) => item.id !== customer.id
-      );
+      this.deletingId = customer.id;
+      this.errorMessage = "";
+
+      try {
+        await crmApi.deleteCustomer(customer.id);
+        this.customers = this.customers.filter(
+          (item) => item.id !== customer.id
+        );
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to delete customer."
+        );
+      } finally {
+        this.deletingId = null;
+      }
     },
   },
 };

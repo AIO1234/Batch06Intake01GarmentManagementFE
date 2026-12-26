@@ -14,6 +14,28 @@
       </v-btn>
     </div>
 
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </v-alert>
+
+    <v-alert
+      v-if="successMessage"
+      type="success"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="successMessage = ''"
+    >
+      {{ successMessage }}
+    </v-alert>
+
     <v-row class="mb-3">
       <v-col cols="12" sm="4">
         <v-card class="pa-4" elevation="1">
@@ -85,12 +107,16 @@
       <v-data-table
         :headers="headers"
         :items="filteredLeads"
+        :loading="loading"
         :items-per-page="10"
         item-value="id"
         hover
       >
         <template #item.name="{ item }">
           <div class="font-weight-medium">{{ item.name }}</div>
+          <div v-if="item.lead_code" class="text-caption text-medium-emphasis">
+            {{ item.lead_code }}
+          </div>
         </template>
 
         <template #item.status="{ item }">
@@ -121,10 +147,19 @@
           <div class="d-flex">
             <v-btn icon="mdi-eye-outline" size="small" variant="text"
               color="primary" @click="viewLead(item)" />
+            <v-btn
+              v-if="item.status !== 'Converted'"
+              icon="mdi-account-convert-outline"
+              size="small"
+              variant="text"
+              color="deep-purple"
+              title="Convert to Customer"
+              @click="openConvertDialog(item)"
+            />
             <v-btn icon="mdi-pencil-outline" size="small" variant="text"
               color="success" @click="openEdit(item)" />
             <v-btn icon="mdi-delete-outline" size="small" variant="text"
-              color="error" @click="deleteLead(item)" />
+              color="error" :loading="deletingId === item.id" @click="deleteLead(item)" />
           </div>
         </template>
 
@@ -143,6 +178,17 @@
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-alert
+            v-if="formError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="formError = ''"
+          >
+            {{ formError }}
+          </v-alert>
+
           <v-form ref="leadForm">
             <v-row>
               <v-col cols="12" sm="6">
@@ -198,26 +244,203 @@
       </v-card>
     </v-dialog>
 
-    <!-- Lead Details -->
-    <v-dialog v-model="detailsDialog" max-width="500">
+    <!-- Lead Details & Stage / Communication History -->
+    <v-dialog v-model="detailsDialog" max-width="620">
       <v-card v-if="selectedLead" rounded="lg">
-        <v-card-title class="pa-5">Lead Details</v-card-title>
+        <v-card-title class="pa-5 d-flex justify-space-between align-center">
+          <span>Lead Details</span>
+          <v-chip
+            v-if="selectedLead.lead_code"
+            size="small"
+            color="primary"
+            variant="tonal"
+          >
+            {{ selectedLead.lead_code }}
+          </v-chip>
+        </v-card-title>
         <v-divider />
         <v-card-text class="pa-5">
+          <v-progress-linear
+            v-if="detailsLoading"
+            indeterminate
+            color="primary"
+            class="mb-4"
+          />
+
           <div class="text-h6 font-weight-bold">{{ selectedLead.name }}</div>
           <div class="text-medium-emphasis mb-4">{{ selectedLead.company }}</div>
           <v-divider class="mb-4" />
-          <p class="mb-3"><strong>Email:</strong> {{ selectedLead.email }}</p>
+          <p class="mb-3"><strong>Email:</strong> {{ selectedLead.email || 'Not provided' }}</p>
           <p class="mb-3"><strong>Phone:</strong> {{ selectedLead.phone || 'Not provided' }}</p>
           <p class="mb-3"><strong>Source:</strong> {{ selectedLead.source }}</p>
           <p class="mb-3"><strong>Status:</strong> {{ selectedLead.status }}</p>
           <p class="mb-3"><strong>Priority:</strong> {{ selectedLead.priority }}</p>
           <p class="mb-3"><strong>Expected Value:</strong> {{ formatCurrency(selectedLead.value) }}</p>
-          <p><strong>Notes:</strong> {{ selectedLead.notes || 'No notes' }}</p>
+          <p class="mb-4"><strong>Notes:</strong> {{ selectedLead.notes || 'No notes' }}</p>
+
+          <v-row v-if="selectedLead.status !== 'Converted'" dense class="mb-4">
+            <v-col cols="12" sm="7">
+              <v-select
+                v-model="stageSelection"
+                :items="statuses.filter(s => s !== 'Converted')"
+                label="Quick Update Stage"
+                variant="outlined"
+                density="compact"
+                hide-details
+              />
+            </v-col>
+            <v-col cols="12" sm="5">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                block
+                :loading="stageUpdating"
+                @click="updateStage"
+              >
+                Update Stage
+              </v-btn>
+            </v-col>
+          </v-row>
+
+          <v-divider class="mb-4" />
+
+          <div class="text-subtitle-1 font-weight-bold mb-2">
+            Communication History
+          </div>
+
+          <v-alert
+            v-if="commError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-3"
+            @click:close="commError = ''"
+          >
+            {{ commError }}
+          </v-alert>
+
+          <v-form ref="commForm" class="mb-3">
+            <v-row dense>
+              <v-col cols="12" sm="4">
+                <v-select
+                  v-model="commForm.channel"
+                  :items="['Call', 'Email', 'Meeting', 'WhatsApp', 'Sample Review']"
+                  label="Channel"
+                  variant="outlined"
+                  density="compact"
+                />
+              </v-col>
+              <v-col cols="12" sm="5">
+                <v-text-field
+                  v-model="commForm.subject"
+                  label="Subject *"
+                  variant="outlined"
+                  density="compact"
+                  :rules="[requiredRule]"
+                />
+              </v-col>
+              <v-col cols="12" sm="3">
+                <v-btn
+                  color="primary"
+                  block
+                  :loading="commSaving"
+                  @click="logCommunication"
+                >
+                  Log
+                </v-btn>
+              </v-col>
+            </v-row>
+          </v-form>
+
+          <div
+            v-if="(selectedLead.communications || []).length === 0"
+            class="text-caption text-medium-emphasis"
+          >
+            No communications logged yet.
+          </div>
+
+          <v-list v-else density="compact">
+            <v-list-item
+              v-for="comm in selectedLead.communications"
+              :key="comm.id"
+              class="px-0"
+            >
+              <v-list-item-title class="text-body-2 font-weight-medium">
+                [{{ comm.channel }}] {{ comm.subject }}
+              </v-list-item-title>
+              <v-list-item-subtitle>
+                {{ comm.summary || 'Logged interaction' }}
+              </v-list-item-subtitle>
+            </v-list-item>
+          </v-list>
         </v-card-text>
         <v-card-actions class="pa-4">
+          <v-btn
+            v-if="selectedLead.status !== 'Converted'"
+            color="deep-purple"
+            variant="tonal"
+            @click="openConvertDialog(selectedLead)"
+          >
+            Convert to Customer
+          </v-btn>
           <v-spacer />
           <v-btn color="primary" @click="detailsDialog = false">Close</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Convert Lead Dialog -->
+    <v-dialog v-model="convertDialog" max-width="520">
+      <v-card v-if="convertingLead" rounded="lg">
+        <v-card-title class="pa-5">Convert Lead to Customer</v-card-title>
+        <v-divider />
+        <v-card-text class="pa-5">
+          <v-alert
+            v-if="convertError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="convertError = ''"
+          >
+            {{ convertError }}
+          </v-alert>
+
+          <p class="text-body-2 mb-4">
+            Convert <strong>{{ convertingLead.name }}</strong> ({{ convertingLead.company }})
+            into an active customer record.
+          </p>
+
+          <v-select
+            v-model="convertForm.type"
+            :items="['Buyer', 'Retailer', 'Distributor', 'Wholesale', 'Export']"
+            label="Customer Type"
+            variant="outlined"
+            class="mb-3"
+          />
+
+          <v-textarea
+            v-model="convertForm.address"
+            label="Business Address"
+            variant="outlined"
+            rows="2"
+            class="mb-2"
+          />
+
+          <v-checkbox
+            v-model="convertForm.create_opportunity"
+            label="Also create an initial Sales Pipeline opportunity"
+            color="primary"
+            hide-details
+          />
+        </v-card-text>
+        <v-divider />
+        <v-card-actions class="pa-4">
+          <v-spacer />
+          <v-btn variant="text" @click="convertDialog = false">Cancel</v-btn>
+          <v-btn color="primary" :loading="converting" @click="confirmConvertLead">
+            Convert Lead
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -226,19 +449,37 @@
 </template>
 
 <script>
+import crmApi, { extractErrorMessage } from "@/services/crmApi";
+
 export default {
   name: "CRMLeads",
 
   data() {
     return {
+      loading: false,
+      detailsLoading: false,
+      saving: false,
+      deletingId: null,
+      stageUpdating: false,
+      converting: false,
+      commSaving: false,
+
+      errorMessage: "",
+      successMessage: "",
+      formError: "",
+      convertError: "",
+      commError: "",
+
       search: "",
       statusFilter: null,
       sourceFilter: null,
       dialog: false,
       detailsDialog: false,
+      convertDialog: false,
       isEditing: false,
-      saving: false,
       selectedLead: null,
+      convertingLead: null,
+      stageSelection: "New",
 
       statuses: ["New", "Contacted", "Qualified", "Converted", "Lost"],
       sources: ["Website", "Referral", "Social Media", "Trade Fair", "Direct Contact"],
@@ -266,38 +507,19 @@ export default {
         notes: "",
       },
 
-      leads: [
-        {
-          id: 1, name: "Robert Wilson", company: "Fashion Hub Ltd",
-          email: "robert@fashionhub.com", phone: "+94 77 111 2233",
-          source: "Website", status: "Qualified", priority: "High",
-          value: 850000, notes: "Interested in bulk T-shirt production.",
-        },
-        {
-          id: 2, name: "Emma Brown", company: "Elite Retail",
-          email: "emma@eliteretail.com", phone: "+94 71 222 3344",
-          source: "Referral", status: "Contacted", priority: "Medium",
-          value: 450000, notes: "Follow up with product catalogue.",
-        },
-        {
-          id: 3, name: "Daniel Silva", company: "Urban Fashion",
-          email: "daniel@urbanfashion.com", phone: "+94 76 333 4455",
-          source: "Trade Fair", status: "New", priority: "High",
-          value: 1200000, notes: "Interested in custom apparel.",
-        },
-        {
-          id: 4, name: "Olivia Perera", company: "Style Point",
-          email: "olivia@stylepoint.com", phone: "+94 72 444 5566",
-          source: "Social Media", status: "Converted", priority: "Low",
-          value: 600000, notes: "Initial order confirmed.",
-        },
-        {
-          id: 5, name: "James Fernando", company: "Global Textiles",
-          email: "james@globaltextiles.com", phone: "+94 75 555 6677",
-          source: "Direct Contact", status: "Lost", priority: "Low",
-          value: 300000, notes: "Opportunity closed.",
-        },
-      ],
+      convertForm: {
+        type: "Buyer",
+        address: "",
+        create_opportunity: true,
+      },
+
+      commForm: {
+        channel: "Call",
+        direction: "Outbound",
+        subject: "",
+      },
+
+      leads: [],
     };
   },
 
@@ -306,8 +528,12 @@ export default {
       const query = (this.search || "").toLowerCase();
 
       return this.leads.filter((lead) => {
-        const matchesSearch = [lead.name, lead.company, lead.email]
-          .some((value) => value.toLowerCase().includes(query));
+        const matchesSearch = [
+          lead.lead_code,
+          lead.name,
+          lead.company,
+          lead.email,
+        ].some((value) => (value || "").toLowerCase().includes(query));
 
         return matchesSearch &&
           (!this.statusFilter || lead.status === this.statusFilter) &&
@@ -322,6 +548,10 @@ export default {
     newCount() {
       return this.leads.filter((lead) => lead.status === "New").length;
     },
+  },
+
+  created() {
+    this.fetchLeads();
   },
 
   methods: {
@@ -352,7 +582,25 @@ export default {
       return { High: "error", Medium: "warning", Low: "success" }[priority];
     },
 
+    async fetchLeads() {
+      this.loading = true;
+      this.errorMessage = "";
+
+      try {
+        const data = await crmApi.getLeads();
+        this.leads = Array.isArray(data) ? data : [];
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to load leads."
+        );
+      } finally {
+        this.loading = false;
+      }
+    },
+
     resetForm() {
+      this.formError = "";
       this.form = {
         name: "", company: "", email: "", phone: "",
         source: "Website", status: "New",
@@ -368,8 +616,19 @@ export default {
 
     openEdit(lead) {
       this.isEditing = true;
+      this.formError = "";
       this.selectedLead = lead;
-      this.form = { ...lead };
+      this.form = {
+        name: lead.name || "",
+        company: lead.company || "",
+        email: lead.email || "",
+        phone: lead.phone || "",
+        source: lead.source || "Website",
+        status: lead.status || "New",
+        priority: lead.priority || "Medium",
+        value: Number(lead.value || 0),
+        notes: lead.notes || "",
+      };
       this.dialog = true;
     },
 
@@ -378,37 +637,171 @@ export default {
       if (!result.valid) return;
 
       this.saving = true;
+      this.formError = "";
 
       try {
-        if (this.isEditing) {
+        if (this.isEditing && this.selectedLead) {
+          const updated = await crmApi.updateLead(
+            this.selectedLead.id,
+            this.form
+          );
           const index = this.leads.findIndex(
             (lead) => lead.id === this.selectedLead.id
           );
           if (index !== -1) {
-            this.leads.splice(index, 1, {
-              ...this.form,
-              id: this.selectedLead.id,
-            });
+            this.leads.splice(index, 1, updated);
           }
         } else {
-          this.leads.unshift({ ...this.form, id: Date.now() });
+          const created = await crmApi.createLead(this.form);
+          this.leads.unshift(created);
         }
 
         this.dialog = false;
         this.resetForm();
+      } catch (error) {
+        this.formError = extractErrorMessage(error, "Failed to save lead.");
       } finally {
         this.saving = false;
       }
     },
 
-    viewLead(lead) {
-      this.selectedLead = lead;
+    async viewLead(lead) {
+      this.selectedLead = { ...lead, communications: [] };
+      this.stageSelection = lead.status;
+      this.commError = "";
+      this.commForm = { channel: "Call", direction: "Outbound", subject: "" };
       this.detailsDialog = true;
+      this.detailsLoading = true;
+
+      try {
+        const detailed = await crmApi.getLead(lead.id);
+        this.selectedLead = detailed;
+        this.stageSelection = detailed.status;
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to load lead details."
+        );
+      } finally {
+        this.detailsLoading = false;
+      }
     },
 
-    deleteLead(lead) {
+    async updateStage() {
+      if (!this.selectedLead) return;
+
+      this.stageUpdating = true;
+      this.commError = "";
+
+      try {
+        const updated = await crmApi.updateLeadStage(this.selectedLead.id, {
+          status: this.stageSelection,
+        });
+        this.selectedLead = { ...this.selectedLead, ...updated };
+        const index = this.leads.findIndex((item) => item.id === updated.id);
+        if (index !== -1) {
+          this.leads.splice(index, 1, updated);
+        }
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to update lead stage."
+        );
+      } finally {
+        this.stageUpdating = false;
+      }
+    },
+
+    openConvertDialog(lead) {
+      this.convertingLead = lead;
+      this.convertError = "";
+      this.convertForm = {
+        type: "Buyer",
+        address: "",
+        create_opportunity: true,
+      };
+      this.convertDialog = true;
+    },
+
+    async confirmConvertLead() {
+      if (!this.convertingLead) return;
+
+      this.converting = true;
+      this.convertError = "";
+
+      try {
+        const result = await crmApi.convertLead(
+          this.convertingLead.id,
+          this.convertForm
+        );
+        const updatedLead = result?.lead;
+        if (updatedLead) {
+          const index = this.leads.findIndex((item) => item.id === updatedLead.id);
+          if (index !== -1) {
+            this.leads.splice(index, 1, updatedLead);
+          }
+          if (this.selectedLead?.id === updatedLead.id) {
+            this.selectedLead = { ...this.selectedLead, ...updatedLead };
+          }
+        }
+
+        this.convertDialog = false;
+        this.detailsDialog = false;
+        this.successMessage = `${this.convertingLead.company || this.convertingLead.name} converted to customer successfully.`;
+      } catch (error) {
+        this.convertError = extractErrorMessage(
+          error,
+          "Failed to convert lead."
+        );
+      } finally {
+        this.converting = false;
+      }
+    },
+
+    async logCommunication() {
+      const result = await this.$refs.commForm.validate();
+      if (!result.valid || !this.selectedLead) return;
+
+      this.commSaving = true;
+      this.commError = "";
+
+      try {
+        const created = await crmApi.createCommunication({
+          lead_id: this.selectedLead.id,
+          ...this.commForm,
+        });
+        if (!Array.isArray(this.selectedLead.communications)) {
+          this.selectedLead.communications = [];
+        }
+        this.selectedLead.communications.unshift(created);
+        this.commForm.subject = "";
+      } catch (error) {
+        this.commError = extractErrorMessage(
+          error,
+          "Failed to log communication."
+        );
+      } finally {
+        this.commSaving = false;
+      }
+    },
+
+    async deleteLead(lead) {
       if (!window.confirm(`Delete lead ${lead.name}?`)) return;
-      this.leads = this.leads.filter((item) => item.id !== lead.id);
+
+      this.deletingId = lead.id;
+      this.errorMessage = "";
+
+      try {
+        await crmApi.deleteLead(lead.id);
+        this.leads = this.leads.filter((item) => item.id !== lead.id);
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to delete lead."
+        );
+      } finally {
+        this.deletingId = null;
+      }
     },
   },
 };

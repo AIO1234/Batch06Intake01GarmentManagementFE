@@ -16,6 +16,17 @@
       </v-btn>
     </div>
 
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      closable
+      class="mb-4"
+      @click:close="errorMessage = ''"
+    >
+      {{ errorMessage }}
+    </v-alert>
+
     <!-- Statistics -->
     <v-row class="mb-3">
       <v-col cols="12" sm="6" lg="3">
@@ -146,6 +157,7 @@
       <v-data-table
         :headers="headers"
         :items="filteredOpportunities"
+        :loading="loading"
         :items-per-page="10"
         item-value="id"
         hover
@@ -193,7 +205,7 @@
               color="success" @click="openEdit(item)" />
 
             <v-btn icon="mdi-delete-outline" size="small" variant="text"
-              color="error" @click="deleteOpportunity(item)" />
+              color="error" :loading="deletingId === item.id" @click="deleteOpportunity(item)" />
           </div>
         </template>
 
@@ -215,6 +227,17 @@
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-alert
+            v-if="formError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="formError = ''"
+          >
+            {{ formError }}
+          </v-alert>
+
           <v-form ref="opportunityForm">
             <v-row>
               <v-col cols="12" sm="6">
@@ -316,13 +339,34 @@
       </v-card>
     </v-dialog>
 
-    <!-- Opportunity Details -->
-    <v-dialog v-model="detailsDialog" max-width="500">
+    <!-- Opportunity Details & Stage Quick-Update -->
+    <v-dialog v-model="detailsDialog" max-width="540">
       <v-card v-if="selectedOpportunity" rounded="lg">
-        <v-card-title class="pa-5">Opportunity Details</v-card-title>
+        <v-card-title class="pa-5 d-flex justify-space-between align-center">
+          <span>Opportunity Details</span>
+          <v-chip
+            v-if="selectedOpportunity.opportunity_code"
+            size="small"
+            color="primary"
+            variant="tonal"
+          >
+            {{ selectedOpportunity.opportunity_code }}
+          </v-chip>
+        </v-card-title>
         <v-divider />
 
         <v-card-text class="pa-5">
+          <v-alert
+            v-if="stageError"
+            type="error"
+            variant="tonal"
+            closable
+            class="mb-4"
+            @click:close="stageError = ''"
+          >
+            {{ stageError }}
+          </v-alert>
+
           <div class="text-h6 font-weight-bold">
             {{ selectedOpportunity.deal }}
           </div>
@@ -349,17 +393,41 @@
 
           <p class="mb-3">
             <strong>Expected Closing:</strong>
-            {{ selectedOpportunity.closeDate || 'Not specified' }}
+            {{ selectedOpportunity.closeDate || selectedOpportunity.close_date || 'Not specified' }}
           </p>
 
           <p class="mb-3">
             <strong>Sales Owner:</strong> {{ selectedOpportunity.owner }}
           </p>
 
-          <p>
+          <p class="mb-4">
             <strong>Notes:</strong>
             {{ selectedOpportunity.notes || 'No notes' }}
           </p>
+
+          <v-row dense>
+            <v-col cols="12" sm="7">
+              <v-select
+                v-model="stageSelection"
+                :items="stages"
+                label="Update Sales Stage"
+                variant="outlined"
+                density="compact"
+                hide-details
+              />
+            </v-col>
+            <v-col cols="12" sm="5">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                block
+                :loading="stageUpdating"
+                @click="updateStage"
+              >
+                Update Stage
+              </v-btn>
+            </v-col>
+          </v-row>
         </v-card-text>
 
         <v-card-actions class="pa-4">
@@ -373,11 +441,21 @@
 </template>
 
 <script>
+import crmApi, { extractErrorMessage } from "@/services/crmApi";
+
 export default {
   name: "CRMSalesPipeline",
 
   data() {
     return {
+      loading: false,
+      saving: false,
+      deletingId: null,
+      stageUpdating: false,
+      errorMessage: "",
+      formError: "",
+      stageError: "",
+
       search: "",
       stageFilter: null,
       ownerFilter: null,
@@ -385,8 +463,8 @@ export default {
       dialog: false,
       detailsDialog: false,
       isEditing: false,
-      saving: false,
       selectedOpportunity: null,
+      stageSelection: "New Opportunity",
 
       stages: [
         "New Opportunity",
@@ -421,74 +499,7 @@ export default {
         notes: "",
       },
 
-      opportunities: [
-        {
-          id: 1,
-          deal: "Bulk T-Shirt Production",
-          customer: "Fashion World Ltd",
-          value: 2000000,
-          stage: "Negotiation",
-          probability: 75,
-          closeDate: "2026-12-20",
-          owner: "Sales Manager",
-          notes: "Negotiating bulk order quantities and pricing.",
-        },
-        {
-          id: 2,
-          deal: "Corporate Uniform Order",
-          customer: "Global Apparel",
-          value: 1500000,
-          stage: "Quotation Sent",
-          probability: 60,
-          closeDate: "2026-12-18",
-          owner: "Sales Executive",
-          notes: "Quotation sent for corporate uniforms.",
-        },
-        {
-          id: 3,
-          deal: "Summer Collection",
-          customer: "Style Clothing",
-          value: 3000000,
-          stage: "New Opportunity",
-          probability: 25,
-          closeDate: "2027-01-15",
-          owner: "Admin",
-          notes: "Potential seasonal clothing collection.",
-        },
-        {
-          id: 4,
-          deal: "Retail Apparel Supply",
-          customer: "Elite Fashion",
-          value: 1200000,
-          stage: "Order Confirmed",
-          probability: 90,
-          closeDate: "2026-12-12",
-          owner: "Sales Manager",
-          notes: "Customer has confirmed the order.",
-        },
-        {
-          id: 5,
-          deal: "Custom Sportswear",
-          customer: "Urban Wear",
-          value: 800000,
-          stage: "Won",
-          probability: 100,
-          closeDate: "2026-12-02",
-          owner: "Sales Executive",
-          notes: "Opportunity successfully closed.",
-        },
-        {
-          id: 6,
-          deal: "Fashion Accessories",
-          customer: "City Retail",
-          value: 500000,
-          stage: "Lost",
-          probability: 0,
-          closeDate: "2026-11-28",
-          owner: "Admin",
-          notes: "Opportunity was not successful.",
-        },
-      ],
+      opportunities: [],
     };
   },
 
@@ -497,8 +508,11 @@ export default {
       const query = (this.search || "").toLowerCase();
 
       return this.opportunities.filter((item) => {
-        const matchesSearch = [item.deal, item.customer]
-          .some((value) => value.toLowerCase().includes(query));
+        const matchesSearch = [
+          item.opportunity_code,
+          item.deal,
+          item.customer,
+        ].some((value) => (value || "").toLowerCase().includes(query));
 
         return matchesSearch &&
           (!this.stageFilter || item.stage === this.stageFilter) &&
@@ -547,6 +561,10 @@ export default {
     },
   },
 
+  created() {
+    this.fetchOpportunities();
+  },
+
   methods: {
     requiredRule(value) {
       return !!String(value || "").trim() || "This field is required";
@@ -572,7 +590,25 @@ export default {
       }[stage] || "grey";
     },
 
+    async fetchOpportunities() {
+      this.loading = true;
+      this.errorMessage = "";
+
+      try {
+        const data = await crmApi.getOpportunities();
+        this.opportunities = Array.isArray(data) ? data : [];
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to load sales pipeline."
+        );
+      } finally {
+        this.loading = false;
+      }
+    },
+
     resetForm() {
+      this.formError = "";
       this.form = {
         deal: "",
         customer: "",
@@ -593,8 +629,18 @@ export default {
 
     openEdit(item) {
       this.isEditing = true;
+      this.formError = "";
       this.selectedOpportunity = item;
-      this.form = { ...item };
+      this.form = {
+        deal: item.deal || "",
+        customer: item.customer || "",
+        value: Number(item.value || 0),
+        stage: item.stage || "New Opportunity",
+        probability: Number(item.probability ?? 20),
+        closeDate: item.closeDate || item.close_date || "",
+        owner: item.owner || "Admin",
+        notes: item.notes || "",
+      };
       this.dialog = true;
     },
 
@@ -603,28 +649,33 @@ export default {
       if (!result.valid) return;
 
       this.saving = true;
+      this.formError = "";
 
       try {
-        if (this.isEditing) {
+        if (this.isEditing && this.selectedOpportunity) {
+          const updated = await crmApi.updateOpportunity(
+            this.selectedOpportunity.id,
+            this.form
+          );
           const index = this.opportunities.findIndex(
             (item) => item.id === this.selectedOpportunity.id
           );
 
           if (index !== -1) {
-            this.opportunities.splice(index, 1, {
-              ...this.form,
-              id: this.selectedOpportunity.id,
-            });
+            this.opportunities.splice(index, 1, updated);
           }
         } else {
-          this.opportunities.unshift({
-            ...this.form,
-            id: Date.now(),
-          });
+          const created = await crmApi.createOpportunity(this.form);
+          this.opportunities.unshift(created);
         }
 
         this.dialog = false;
         this.resetForm();
+      } catch (error) {
+        this.formError = extractErrorMessage(
+          error,
+          "Failed to save opportunity."
+        );
       } finally {
         this.saving = false;
       }
@@ -632,15 +683,58 @@ export default {
 
     viewOpportunity(item) {
       this.selectedOpportunity = item;
+      this.stageSelection = item.stage;
+      this.stageError = "";
       this.detailsDialog = true;
     },
 
-    deleteOpportunity(item) {
+    async updateStage() {
+      if (!this.selectedOpportunity) return;
+
+      this.stageUpdating = true;
+      this.stageError = "";
+
+      try {
+        const updated = await crmApi.updateOpportunityStage(
+          this.selectedOpportunity.id,
+          { stage: this.stageSelection }
+        );
+        this.selectedOpportunity = updated;
+        const index = this.opportunities.findIndex(
+          (item) => item.id === updated.id
+        );
+        if (index !== -1) {
+          this.opportunities.splice(index, 1, updated);
+        }
+      } catch (error) {
+        this.stageError = extractErrorMessage(
+          error,
+          "Failed to update sales stage."
+        );
+      } finally {
+        this.stageUpdating = false;
+      }
+    },
+
+    async deleteOpportunity(item) {
       if (!window.confirm(`Delete opportunity "${item.deal}"?`)) return;
 
-      this.opportunities = this.opportunities.filter(
-        (opportunity) => opportunity.id !== item.id
-      );
+      this.deletingId = item.id;
+      this.errorMessage = "";
+
+      try {
+        await crmApi.deleteOpportunity(item.id);
+        this.opportunities = this.opportunities.filter(
+          (opportunity) => opportunity.id !== item.id
+        );
+      } catch (error) {
+        this.errorMessage = extractErrorMessage(
+          error,
+          "Failed to delete opportunity."
+        );
+      } finally {
+        this.deletingId = null;
+      }
     },
   },
 };
