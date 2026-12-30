@@ -1,3 +1,4 @@
+
 .DS_Store
 node_modules
 second_product.vue
@@ -22,3 +23,6 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Production build output
+dist/
