@@ -1,0 +1,26 @@
+.supplier-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.supplier-card,
+.supplier-form-card {
+  border-radius: 8px;
+}
+
+.supplier-table :deep(thead) {
+  background: #16344f;
+  color: white;
+}
+
+.supplier-table :deep(thead th) {
+  color: white;
+  font-weight: 700;
+}
+
+.supplier-table :deep(tbody tr:nth-child(even)) {
+  background: #eef5fa;
+}

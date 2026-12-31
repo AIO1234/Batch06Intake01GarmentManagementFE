@@ -1,0 +1,17 @@
+.report-card {
+  border-radius: 8px;
+}
+
+.supplier-report-table :deep(thead) {
+  background: #16344f;
+  color: white;
+}
+
+.supplier-report-table :deep(thead th) {
+  color: white;
+  font-weight: 700;
+}
+
+.supplier-report-table :deep(tbody tr:nth-child(even)) {
+  background: #eef5fa;
+}
